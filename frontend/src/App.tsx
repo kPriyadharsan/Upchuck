@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BrandStorySection } from './components/BrandStorySection';
-import { BurgerScrollStage } from './components/BurgerScrollStage';
+import { BurgerJourney } from './components/BurgerJourney';
 import { CustomCursor } from './components/CustomCursor';
 import { FinalCtaSection } from './components/FinalCtaSection';
 import { FoodShowcaseSection } from './components/FoodShowcaseSection';
 import { Footer } from './components/Footer';
-import { HeroSection } from './components/HeroSection';
 import { MarqueeRibbon } from './components/MarqueeRibbon';
 import { MenuSection } from './components/MenuSection';
 import { MobileMenu } from './components/MobileMenu';
@@ -141,8 +140,7 @@ export default function App() {
       />
 
       <main>
-        <HeroSection />
-        <BurgerScrollStage onOpenOrder={() => setOrderOpen(true)} />
+        <BurgerJourney onOpenOrder={() => setOrderOpen(true)} />
         <MarqueeRibbon />
         <MenuSection onAddToCart={handleAddToCart} />
         <BrandStorySection />
