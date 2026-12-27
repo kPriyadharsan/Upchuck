@@ -1,0 +1,21 @@
+{
+  "name": "upchuck-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Serverless TypeScript API for UPCHUCK deployed independently on Vercel.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx scripts/verify-api.ts",
+    "dev": "tsx scripts/dev-server.ts",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@vercel/node": "^5.1.24"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.21",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3"
+  }
+}
