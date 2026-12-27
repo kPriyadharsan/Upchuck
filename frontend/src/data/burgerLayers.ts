@@ -5,17 +5,17 @@ export interface BurgerLayerSpec {
   note: string;
   src: string;
   labelSide: 'left' | 'right';
-  /** Relative width compared to the burger base unit */
+  /** Relative width compared to the burger base unit (lush bold proportions) */
   widthRatio: number;
-  /** Offset when tightly stacked (normalized units relative to stack base width) */
+  /** Tightly stacked vertical offset (normalized units relative to stack base width) */
   stackedOffsetY: number;
-  /** Vertical spread when exploded (normalized units relative to stack base width) */
+  /** Lush exploded vertical spread (normalized units relative to stack base width) */
   explodedOffsetY: number;
-  /** Subtle horizontal drift at full explosion for organic depth */
+  /** Organic alternating horizontal drift so the stack is NOT a rigid straight line */
   explodedOffsetX: number;
-  /** Subtle tilt in radians at full explosion */
+  /** Alternating playful 3D tilt in radians at full separation */
   explodedTilt: number;
-  /** Staggered split delay inside explode window (0..0.38) */
+  /** Staggered split delay inside explode window (0..0.28) */
   splitDelay: number;
   /** Pointer parallax multiplier (front/top layers float further) */
   depth: number;
@@ -31,8 +31,8 @@ export interface BurgerLayerSpec {
 /**
  * Exact 8-layer burger anatomy (top to bottom):
  * Top bun, Lettuce, Tomato, Cheese, Onion, Beef patty, Signature sauce, Bottom bun.
- * Tuned with staggered delays, subtle organic offsets, and balanced tilts so the
- * separation and reassembly feel weighted and photorealistic rather than mechanical.
+ * Features bigger editorial scale, organic alternating tilts, slight lateral sway,
+ * and weighted staggered timing to mimic real photographic studio separation.
  */
 export const BURGER_LAYERS: readonly BurgerLayerSpec[] = [
   {
@@ -42,16 +42,16 @@ export const BURGER_LAYERS: readonly BurgerLayerSpec[] = [
     note: 'Sesame brioche crown, butter-toasted golden',
     src: '/images/layer-01-top-bun.webp',
     labelSide: 'right',
-    widthRatio: 0.96,
+    widthRatio: 1.0,
     stackedOffsetY: -0.255,
-    explodedOffsetY: -0.98,
-    explodedOffsetX: -0.008,
-    explodedTilt: -0.032,
+    explodedOffsetY: -0.84,
+    explodedOffsetX: 0.014,
+    explodedTilt: -0.052,
     splitDelay: 0.0,
-    depth: 1.35,
+    depth: 1.38,
     zIndex: 8,
     anchorX: 0.43,
-    anchorY: 0.08,
+    anchorY: 0.06,
     accentColor: '#E66E19',
   },
   {
@@ -61,13 +61,13 @@ export const BURGER_LAYERS: readonly BurgerLayerSpec[] = [
     note: 'Crisp ruffled butter leaf, chilled bright',
     src: '/images/layer-02-lettuce.webp',
     labelSide: 'left',
-    widthRatio: 1.07,
-    stackedOffsetY: -0.14,
-    explodedOffsetY: -0.66,
-    explodedOffsetX: -0.018,
-    explodedTilt: 0.024,
-    splitDelay: 0.055,
-    depth: 1.08,
+    widthRatio: 1.12,
+    stackedOffsetY: -0.142,
+    explodedOffsetY: -0.56,
+    explodedOffsetX: -0.028,
+    explodedTilt: 0.038,
+    splitDelay: 0.045,
+    depth: 1.1,
     zIndex: 7,
     anchorX: -0.45,
     anchorY: 0.02,
@@ -80,13 +80,13 @@ export const BURGER_LAYERS: readonly BurgerLayerSpec[] = [
     note: 'Thick-cut ripe vine slices, flaky sea salt',
     src: '/images/layer-03-tomato.webp',
     labelSide: 'right',
-    widthRatio: 0.98,
+    widthRatio: 1.02,
     stackedOffsetY: -0.068,
-    explodedOffsetY: -0.38,
-    explodedOffsetX: 0.016,
-    explodedTilt: -0.026,
-    splitDelay: 0.1,
-    depth: 0.9,
+    explodedOffsetY: -0.32,
+    explodedOffsetX: 0.024,
+    explodedTilt: -0.054,
+    splitDelay: 0.09,
+    depth: 0.94,
     zIndex: 6,
     anchorX: 0.44,
     anchorY: 0.0,
@@ -99,13 +99,13 @@ export const BURGER_LAYERS: readonly BurgerLayerSpec[] = [
     note: 'Aged golden cheddar, dome-melted drape',
     src: '/images/layer-04-cheese.webp',
     labelSide: 'left',
-    widthRatio: 0.99,
-    stackedOffsetY: 0.045,
-    explodedOffsetY: -0.1,
-    explodedOffsetX: -0.012,
-    explodedTilt: 0.018,
-    splitDelay: 0.15,
-    depth: 0.76,
+    widthRatio: 1.03,
+    stackedOffsetY: 0.044,
+    explodedOffsetY: -0.08,
+    explodedOffsetX: -0.019,
+    explodedTilt: 0.035,
+    splitDelay: 0.14,
+    depth: 0.78,
     zIndex: 5,
     anchorX: -0.43,
     anchorY: -0.05,
@@ -118,13 +118,13 @@ export const BURGER_LAYERS: readonly BurgerLayerSpec[] = [
     note: 'Crisp purple-red rings, shaved to order',
     src: '/images/layer-05-onion.webp',
     labelSide: 'right',
-    widthRatio: 0.95,
+    widthRatio: 0.99,
     stackedOffsetY: 0.01,
-    explodedOffsetY: 0.17,
-    explodedOffsetX: 0.02,
-    explodedTilt: -0.016,
-    splitDelay: 0.19,
-    depth: 0.64,
+    explodedOffsetY: 0.16,
+    explodedOffsetX: 0.028,
+    explodedTilt: -0.042,
+    splitDelay: 0.18,
+    depth: 0.65,
     zIndex: 4,
     anchorX: 0.44,
     anchorY: 0.02,
@@ -137,13 +137,13 @@ export const BURGER_LAYERS: readonly BurgerLayerSpec[] = [
     note: 'Cast-iron smashed crust, lacy charred edge',
     src: '/images/layer-06-patty.webp',
     labelSide: 'left',
-    widthRatio: 1.01,
+    widthRatio: 1.05,
     stackedOffsetY: 0.125,
-    explodedOffsetY: 0.44,
-    explodedOffsetX: -0.008,
-    explodedTilt: 0.014,
-    splitDelay: 0.24,
-    depth: 0.48,
+    explodedOffsetY: 0.39,
+    explodedOffsetX: -0.016,
+    explodedTilt: 0.026,
+    splitDelay: 0.22,
+    depth: 0.5,
     zIndex: 3,
     anchorX: -0.45,
     anchorY: 0.0,
@@ -156,13 +156,13 @@ export const BURGER_LAYERS: readonly BurgerLayerSpec[] = [
     note: 'Creamy smoky Upchuck blend, speckled fresh',
     src: '/images/layer-07-sauce.webp',
     labelSide: 'right',
-    widthRatio: 0.89,
+    widthRatio: 0.92,
     stackedOffsetY: 0.205,
-    explodedOffsetY: 0.71,
-    explodedOffsetX: 0.012,
-    explodedTilt: -0.018,
-    splitDelay: 0.28,
-    depth: 0.34,
+    explodedOffsetY: 0.62,
+    explodedOffsetX: 0.02,
+    explodedTilt: -0.034,
+    splitDelay: 0.26,
+    depth: 0.36,
     zIndex: 2,
     anchorX: 0.42,
     anchorY: 0.0,
@@ -175,12 +175,12 @@ export const BURGER_LAYERS: readonly BurgerLayerSpec[] = [
     note: 'Griddled brioche heel, built to hold',
     src: '/images/layer-08-bottom-bun.webp',
     labelSide: 'left',
-    widthRatio: 0.94,
+    widthRatio: 0.98,
     stackedOffsetY: 0.265,
-    explodedOffsetY: 0.97,
-    explodedOffsetX: 0.0,
-    explodedTilt: 0.008,
-    splitDelay: 0.06,
+    explodedOffsetY: 0.84,
+    explodedOffsetX: -0.008,
+    explodedTilt: 0.014,
+    splitDelay: 0.05,
     depth: 0.22,
     zIndex: 1,
     anchorX: -0.43,

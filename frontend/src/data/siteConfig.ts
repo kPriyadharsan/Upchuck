@@ -17,7 +17,7 @@ export const SITE_CONFIG = {
   logoSrc: '/images/upchuck-logo.webp',
   logoFallbackSrc: '/images/upchuck-logo.png',
   heroBurgerSrc: '/images/hero-burger.webp',
-  servedBoardSrc: '/images/burger-on-board.webp',
+  servedBoardSrc: '/images/empty-board-plate.webp',
   storyImageSrc: '/images/story-smash.webp',
   showcaseImageSrc: '/images/showcase-macro.webp',
   marqueeWords: ['Smashed', 'Stacked', 'Melted', 'Served', 'Loud'],

@@ -64,11 +64,11 @@ const FLOATING_SEEDS = [
   { bottom: '14%', left: '24%', rotate: '-60deg', scale: 0.78 },
 ] as const;
 
-// Measured directly from burger-on-board.webp (1127 x 592) so the reassembled
-// burger performs a pixel-locked match-cut directly onto the walnut board!
-const BOARD_BURGER_CENTER_X = 0.505;
-const BOARD_BURGER_CENTER_Y = 0.37;
-const BOARD_BURGER_WIDTH_RATIO = 0.372;
+// Measured directly from empty-board-plate.webp (1180 x 620) so our EXACT SAME
+// single burger hovers over the empty walnut wood and physically drops onto it!
+const PLATE_BURGER_CENTER_X = 0.488;
+const PLATE_BURGER_SEAT_Y = 0.688; // bottom heel bun resting point on bare walnut wood
+const PLATE_BURGER_WIDTH_RATIO = 0.382;
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
@@ -96,27 +96,48 @@ function lerp(a: number, b: number, t: number): number {
  * Per-layer organic staggered progress so ingredients break apart like a
  * physical studio explosion and settle back down with weighted gravity.
  */
-function computeLayerExplode(p: number, delay: number): number {
-  const splitStart = 0.08 + delay * 0.42;
-  const splitDur = 0.28;
-  const reassembleStart = 0.58 + (0.28 - delay) * 0.34;
-  const reassembleDur = 0.2;
+function computeLayerExplode(p: number, delay: number): { value: number; touchSquash: number } {
+  const splitStart = 0.07 + delay * 0.42;
+  const splitDur = 0.29;
+  const reassembleStart = 0.56 + (0.26 - delay) * 0.32;
+  const reassembleDur = 0.21;
 
-  if (p < splitStart) return 0;
+  if (p < splitStart) return { value: 0, touchSquash: 0 };
   if (p < splitStart + splitDur) {
-    return easeOutBackSoft(clamp01((p - splitStart) / splitDur));
+    const t = clamp01((p - splitStart) / splitDur);
+    // Buoyant lift-off overshoot as each ingredient pops loose
+    return { value: easeOutBackSoft(t), touchSquash: 0 };
   }
-  if (p < reassembleStart) return 1;
+  if (p < reassembleStart) {
+    return { value: 1, touchSquash: 0 };
+  }
   if (p < reassembleStart + reassembleDur) {
-    return 1 - easeInOutCubic(clamp01((p - reassembleStart) / reassembleDur));
+    const t = clamp01((p - reassembleStart) / reassembleDur);
+    // Soft cushioned contact compression right as layers kiss back together!
+    const squash = Math.exp(-Math.pow((t - 0.92) * 11, 2)) * 0.048;
+    return { value: 1 - easeInOutCubic(t), touchSquash: squash };
   }
-  return 0;
+  return { value: 0, touchSquash: 0 };
+}
+
+function computePlateRise(p: number): number {
+  if (p < 0.76) return 0;
+  return easeOutCubic(clamp01((p - 0.76) / 0.13));
+}
+
+function computeBurgerDrop(p: number): { t: number; landingSquash: number } {
+  if (p < 0.82) return { t: 0, landingSquash: 0 };
+  const raw = clamp01((p - 0.82) / 0.14);
+  const eased = easeInOutCubic(raw);
+  // Subtle physical landing bounce/cushion right as heel bun contacts walnut wood
+  const landingSquash = Math.exp(-Math.pow((raw - 0.92) * 10, 2)) * 0.036;
+  return { t: eased, landingSquash };
 }
 
 function computeLayerLabelAlpha(p: number, delay: number): number {
-  const fadeInStart = 0.3 + delay * 0.42;
+  const fadeInStart = 0.28 + delay * 0.42;
   const fadeInDur = 0.08;
-  const fadeOutStart = 0.55;
+  const fadeOutStart = 0.54;
   const fadeOutDur = 0.07;
 
   if (p < fadeInStart) return 0;
@@ -131,21 +152,16 @@ function computeLayerLabelAlpha(p: number, delay: number): number {
 }
 
 function computeOverallExplode(p: number): number {
-  if (p < 0.08) return 0;
-  if (p < 0.44) return easeInOutCubic(clamp01((p - 0.08) / 0.36));
-  if (p < 0.58) return 1;
-  if (p < 0.8) return 1 - easeInOutCubic(clamp01((p - 0.58) / 0.22));
+  if (p < 0.07) return 0;
+  if (p < 0.42) return easeInOutCubic(clamp01((p - 0.07) / 0.35));
+  if (p < 0.56) return 1;
+  if (p < 0.78) return 1 - easeInOutCubic(clamp01((p - 0.56) / 0.22));
   return 0;
 }
 
-function computeBoardReveal(p: number): number {
-  if (p < 0.8) return 0;
-  return easeInOutCubic(clamp01((p - 0.8) / 0.14));
-}
-
 function computePhase(p: number): StagePhase {
-  if (p < 0.57) return 'build';
-  if (p < 0.8) return 'stack';
+  if (p < 0.56) return 'build';
+  if (p < 0.78) return 'stack';
   return 'serve';
 }
 
@@ -362,52 +378,63 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
 
     const p = progressRef.current;
     const explodeOverall = computeOverallExplode(p);
-    const boardReveal = computeBoardReveal(p);
+    const plateRise = computePlateRise(p);
+    const { t: dropT, landingSquash } = computeBurgerDrop(p);
 
-    // Build stage geometry sizing
+    // Bigger, bolder build-stage sizing matching the original editorial reference
     const maxBurgerW = isDesktop
-      ? Math.min(g.buildAreaW * 0.45, 385)
-      : Math.min(g.buildAreaW * 0.68, 285);
-    const maxExplodedSpan = g.buildAreaH * (isDesktop ? 0.8 : 0.78);
-    const unit = Math.min(maxBurgerW, maxExplodedSpan / 2.26);
+      ? Math.min(g.buildAreaW * 0.56, 468)
+      : Math.min(g.buildAreaW * 0.78, 320);
+    const maxExplodedSpan = g.buildAreaH * (isDesktop ? 0.88 : 0.84);
+    const unit = Math.min(maxBurgerW, maxExplodedSpan / 2.04);
 
     // Travel arc from Hero anchor directly onto Cream Stage anchor (ZERO duplicate burger!)
     const arcLift = -Math.sin(handoffEased * Math.PI) * (isDesktop ? 28 : 16);
     const travelX = lerp(g.heroCenterX, g.pinnedBuildCenterX, handoffEased);
     const travelY = lerp(g.heroCenterY, g.pinnedBuildCenterY, handoffEased) + arcLift;
 
-    // Final walnut-board dimensions & burger match-cut target inside board
-    const boardW = Math.min(g.buildAreaW * 0.94, isDesktop ? 760 : 520);
+    // Empty walnut board + white ramekin + golden fries dimensions (NO burger inside!)
+    const boardW = Math.min(g.buildAreaW * 0.96, isDesktop ? 790 : 520);
     const boardAspect = assetsRef.current.board
       ? assetsRef.current.board.naturalHeight / assetsRef.current.board.naturalWidth
-      : 592 / 1127;
+      : 620 / 1180;
     const boardH = boardW * boardAspect;
-    const boardCenterX = g.pinnedBuildCenterX;
-    const boardCenterY =
-      g.pinnedBuildCenterY + (0.5 - BOARD_BURGER_CENTER_Y) * boardH;
-    const boardBurgerTargetX =
-      boardCenterX + (BOARD_BURGER_CENTER_X - 0.5) * boardW;
-    const boardBurgerTargetY = g.pinnedBuildCenterY;
-    const boardBurgerTargetW = boardW * BOARD_BURGER_WIDTH_RATIO;
+    const boardFinalCenterX = g.pinnedBuildCenterX;
+    const boardFinalCenterY = g.pinnedBuildCenterY + boardH * 0.17;
+    const boardRiseOffsetY = (1 - plateRise) * (isDesktop ? 240 : 180);
+    const boardCenterY = boardFinalCenterY + boardRiseOffsetY;
 
-    // Burger center & base width smoothly blend into exact walnut board position during SERVE
-    const centerX = lerp(travelX, boardBurgerTargetX, boardReveal);
-    const centerY = lerp(travelY, boardBurgerTargetY, boardReveal);
+    // EXACT landing coordinates where our SINGLE burger seats onto the bare walnut wood!
+    const boardSeatX = boardFinalCenterX + (PLATE_BURGER_CENTER_X - 0.5) * boardW;
+    const boardSeatBottomY =
+      boardFinalCenterY - boardH / 2 + PLATE_BURGER_SEAT_Y * boardH;
+    const boardBurgerTargetW = boardW * PLATE_BURGER_WIDTH_RATIO;
+    const burgerAspect = assetsRef.current.assembled
+      ? assetsRef.current.assembled.naturalHeight / assetsRef.current.assembled.naturalWidth
+      : 755 / 818;
+    const boardBurgerTargetH = boardBurgerTargetW * burgerAspect;
+    const boardSeatCenterY = boardSeatBottomY - boardBurgerTargetH * 0.465;
+
+    // While the empty plate rises, our exact burger lifts slightly to hover above the bare wood!
+    const hoverLiftY = plateRise * (1 - dropT) * (isDesktop ? -52 : -34);
+    const centerX = lerp(travelX, boardSeatX, dropT);
+    const centerY =
+      lerp(travelY, boardSeatCenterY, dropT) + hoverLiftY;
     const burgerBaseW = lerp(
-      lerp(g.heroW, unit * 1.08, handoffEased),
+      lerp(g.heroW, unit * 1.06, handoffEased),
       boardBurgerTargetW,
-      boardReveal,
+      dropT,
     );
 
-    const activeUnit = burgerBaseW / 1.08;
+    const activeUnit = burgerBaseW / 1.06;
 
-    // 1. Subtle volumetric warm studio backlight on cream (gives magazine-cover glow behind layers)
-    if (handoffT > 0.35 && boardReveal < 0.98) {
+    // 1. Subtle volumetric warm studio backlight behind layers on cream
+    if (handoffT > 0.35 && plateRise < 0.96) {
       const auraAlpha =
         clamp01((handoffT - 0.35) / 0.5) *
-        (1 - boardReveal) *
-        lerp(0.18, 0.32, explodeOverall);
-      const auraR = activeUnit * lerp(0.95, 1.55, explodeOverall);
+        (1 - plateRise) *
+        lerp(0.2, 0.36, explodeOverall);
+      const auraR = activeUnit * lerp(0.95, 1.52, explodeOverall);
       const auraGrad = ctx.createRadialGradient(
         centerX,
         centerY,
@@ -427,15 +454,15 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
       ctx.restore();
     }
 
-    // 2. Grounded elliptical studio contact shadow beneath the burger
-    if (boardReveal < 0.96) {
-      const darkShadowStrength = lerp(0.56, 0.17, handoffEased);
+    // 2. Grounded elliptical studio contact shadow beneath the burger (while on cream)
+    if (plateRise < 0.25) {
+      const fadeOut = 1 - clamp01(plateRise / 0.25);
+      const darkShadowStrength = lerp(0.56, 0.19, handoffEased);
       const shadowAlpha =
-        (1 - boardReveal) * lerp(darkShadowStrength, 0.09, explodeOverall);
+        fadeOut * lerp(darkShadowStrength, 0.1, explodeOverall);
       const shadowY =
         centerY +
-        activeUnit *
-          lerp(0.49, 1.15, explodeOverall) +
+        activeUnit * lerp(0.49, 1.02, explodeOverall) +
         (1 - handoffEased) * 14;
       const shadowRx = activeUnit * lerp(0.58, 0.72, explodeOverall);
       const shadowRy = activeUnit * lerp(0.088, 0.056, explodeOverall);
@@ -460,22 +487,22 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
       ctx.restore();
     }
 
-    // 3. Dynamic organic particles (sesame seeds, black pepper, flaky sea salt, fresh herb flecks)
-    if (explodeOverall > 0.03 && boardReveal < 0.92) {
-      const pAlpha = explodeOverall * (1 - boardReveal) * 0.9;
+    // 3. Organic floating sesame seeds, cracked black pepper, flaky sea salt & green herb flecks
+    if (explodeOverall > 0.03 && dropT < 0.6) {
+      const pAlpha = explodeOverall * (1 - dropT) * 0.88;
       ctx.save();
       for (let i = 0; i < PARTICLES.length; i += 1) {
         const pt = PARTICLES[i];
-        const spread = lerp(0.32, 1.04, explodeOverall);
+        const spread = lerp(0.32, 1.02, explodeOverall);
         const px =
           centerX +
-          Math.cos(pt.angle) * activeUnit * pt.radius * (1.06 + spread * 0.42) +
-          ptr.x * 20 * pt.depth;
+          Math.cos(pt.angle) * activeUnit * pt.radius * (1.02 + spread * 0.4) +
+          ptr.x * 18 * pt.depth;
         const py =
           centerY +
-          pt.yBias * activeUnit * (0.46 + explodeOverall * 0.56) +
-          Math.sin(p * Math.PI * 3.5 + i * 1.1) * 8 +
-          ptr.y * 12 * pt.depth;
+          pt.yBias * activeUnit * (0.42 + explodeOverall * 0.54) +
+          Math.sin(p * Math.PI * 3.5 + i * 1.1) * 7 +
+          ptr.y * 11 * pt.depth;
 
         ctx.save();
         ctx.translate(px, py);
@@ -519,44 +546,64 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
 
     const assets = assetsRef.current;
 
-    // 4. Walnut board + crispy fries + fluted sauce ramekin fades up directly under the match-cut burger
-    if (assets.board && boardReveal > 0.01) {
-      const boardScale = lerp(0.92, 1.0, boardReveal);
-      const boardRise = lerp(36, 0, boardReveal);
+    // 4. EMPTY walnut wood board + white sauce ramekin + golden fries glides UP underneath the hovering burger!
+    if (assets.board && plateRise > 0.01) {
       ctx.save();
-      ctx.globalAlpha = boardReveal;
-      ctx.translate(boardCenterX + ptr.x * 7, boardCenterY + boardRise + ptr.y * 4);
-      ctx.scale(boardScale, boardScale);
+      ctx.globalAlpha = plateRise;
+      ctx.translate(boardFinalCenterX + ptr.x * 5, boardCenterY + ptr.y * 3);
       ctx.drawImage(assets.board, -boardW / 2, -boardH / 2, boardW, boardH);
+      ctx.restore();
+
+      // Dynamic shadow cast directly by our SINGLE hovering burger onto the bare walnut wood!
+      // Soft & wide while hovering high; tight & deep right as the heel bun touches the wood!
+      const woodShadowY = boardSeatBottomY + boardRiseOffsetY - 4;
+      const woodShadowAlpha = lerp(0.32, 0.72, dropT) * plateRise;
+      const woodShadowRx = boardBurgerTargetW * lerp(0.49, 0.42, dropT);
+      const woodShadowRy = lerp(22, 11, dropT);
+      const wsGrad = ctx.createRadialGradient(
+        centerX + ptr.x * 5,
+        woodShadowY,
+        woodShadowRx * 0.08,
+        centerX + ptr.x * 5,
+        woodShadowY,
+        woodShadowRx,
+      );
+      wsGrad.addColorStop(0, `rgba(18, 9, 3, ${woodShadowAlpha.toFixed(3)})`);
+      wsGrad.addColorStop(0.65, `rgba(26, 13, 5, ${(woodShadowAlpha * 0.35).toFixed(3)})`);
+      wsGrad.addColorStop(1, 'rgba(26, 13, 5, 0)');
+      ctx.save();
+      ctx.translate(centerX + ptr.x * 5, woodShadowY);
+      ctx.scale(1, woodShadowRy / woodShadowRx);
+      ctx.fillStyle = wsGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, woodShadowRx, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
 
-    // 5. Crisp quick cross-blend between intact hero burger photo and 8 individual studio layer photos
+    // 5. Crisp SINGLE burger (NEVER swaps to a second burger on the plate!)
     const splitBlend = clamp01(explodeOverall / 0.1);
-    const intactAlpha = (1 - splitBlend) * (1 - boardReveal * 0.96);
-    const layersAlpha = splitBlend * (1 - boardReveal * 0.92);
+    const intactAlpha = 1 - splitBlend;
+    const layersAlpha = splitBlend;
 
     if (assets.assembled && intactAlpha > 0.01) {
-      const targetH =
-        burgerBaseW * (assets.assembled.naturalHeight / assets.assembled.naturalWidth);
+      const targetH = burgerBaseW * burgerAspect;
       const tiltAngle =
-        ptr.x * lerp(0.055, 0.025, handoffEased) +
+        ptr.x * lerp(0.055, 0.02, Math.max(handoffEased, dropT)) +
         (1 - handoffEased) * -0.015 * Math.sin(handoffT * Math.PI);
-      const gentleScale =
-        1 +
-        Math.sin(handoffT * Math.PI) * 0.04 +
-        (1 - handoffEased) * (Math.abs(ptr.x) * 0.02);
+      const arcScale = 1 + Math.sin(handoffT * Math.PI) * 0.04;
+      const scaleX = arcScale * (1 + landingSquash);
+      const scaleY = arcScale * (1 - landingSquash);
 
       ctx.save();
       ctx.globalAlpha = intactAlpha;
       ctx.translate(
-        centerX + ptr.x * lerp(14, 9, handoffEased),
-        centerY + ptr.y * lerp(10, 7, handoffEased),
+        centerX + ptr.x * lerp(14, 7, Math.max(handoffEased, dropT)),
+        centerY + ptr.y * lerp(10, 4, Math.max(handoffEased, dropT)),
       );
       ctx.rotate(tiltAngle);
-      ctx.scale(gentleScale, gentleScale);
+      ctx.scale(scaleX, scaleY);
 
-      // Subtle atmospheric rim depth shadow when traveling across the obsidian-to-cream curtain
       if (handoffT < 0.98) {
         ctx.shadowColor = `rgba(0, 0, 0, ${(0.52 * (1 - handoffEased * 0.65)).toFixed(3)})`;
         ctx.shadowBlur = lerp(42, 22, handoffEased);
@@ -573,7 +620,7 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
       ctx.restore();
     }
 
-    // 6. Render all 8 individual photorealistic ingredient layers with staggered weight & inter-layer shadows
+    // 6. Render all 8 individual photorealistic ingredient layers with alternating tilts, soft physics & shadows
     if (layersAlpha > 0.01) {
       const drawOrder = BURGER_LAYERS.map((spec, idx) => ({ spec, idx })).sort(
         (a, b) => a.spec.zIndex - b.spec.zIndex,
@@ -583,40 +630,46 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
         const img = assets.layers[idx];
         if (!img || !img.complete || img.naturalWidth === 0) continue;
 
-        const layerExplode = computeLayerExplode(p, spec.splitDelay);
-        const clampedForShadow = clamp01(layerExplode);
+        const { value: layerExplode, touchSquash } = computeLayerExplode(p, spec.splitDelay);
+        const clamped = clamp01(layerExplode);
 
         const targetW = activeUnit * spec.widthRatio;
         const targetH = targetW * (img.naturalHeight / img.naturalWidth);
 
+        // Gentle buoyant floating micro-breath while suspended apart
+        const floatBob = Math.sin(p * Math.PI * 5 + idx * 1.15) * 3.2 * clamped;
+
         const offsetX = lerp(0, spec.explodedOffsetX, layerExplode) * activeUnit;
         const offsetY =
-          lerp(spec.stackedOffsetY, spec.explodedOffsetY, layerExplode) * activeUnit;
+          lerp(spec.stackedOffsetY, spec.explodedOffsetY, layerExplode) * activeUnit +
+          floatBob;
         const tilt =
           spec.explodedTilt * layerExplode +
-          ptr.x * 0.026 * spec.depth * (0.4 + clampedForShadow * 0.6);
+          ptr.x * 0.028 * spec.depth * (0.35 + clamped * 0.65);
 
-        const depthScale = 1 + clampedForShadow * (spec.depth - 0.5) * 0.032;
+        const depthScale = 1 + clamped * (spec.depth - 0.52) * 0.036;
+        const sx = depthScale * (1 + touchSquash);
+        const sy = depthScale * (1 - touchSquash);
 
         const lx =
           centerX +
           offsetX +
-          ptr.x * 22 * spec.depth * (0.3 + clampedForShadow * 0.7);
+          ptr.x * 24 * spec.depth * (0.3 + clamped * 0.7);
         const ly =
           centerY +
           offsetY +
-          ptr.y * 13 * spec.depth * (0.3 + clampedForShadow * 0.7);
+          ptr.y * 14 * spec.depth * (0.3 + clamped * 0.7);
 
-        // Realistic soft ambient shadow ellipse cast beneath each lifted layer
-        if (clampedForShadow > 0.1 && spec.zIndex > 1) {
+        // Realistic soft ambient contact shadow ellipse cast downward beneath each lifted layer
+        if (clamped > 0.08 && spec.zIndex > 1) {
           ctx.save();
-          const interAlpha = 0.13 * clampedForShadow * layersAlpha;
-          const interRx = targetW * 0.4;
-          const interRy = Math.max(4, targetH * 0.14);
-          const interY = ly + targetH * 0.36 + 10 * clampedForShadow;
+          const interAlpha = 0.16 * clamped * layersAlpha;
+          const interRx = targetW * 0.42;
+          const interRy = Math.max(5, targetH * 0.15);
+          const interY = ly + targetH * 0.36 + 11 * clamped;
           const ig = ctx.createRadialGradient(lx, interY, interRx * 0.1, lx, interY, interRx);
-          ig.addColorStop(0, `rgba(28, 20, 12, ${interAlpha.toFixed(3)})`);
-          ig.addColorStop(1, 'rgba(28, 20, 12, 0)');
+          ig.addColorStop(0, `rgba(28, 19, 10, ${interAlpha.toFixed(3)})`);
+          ig.addColorStop(1, 'rgba(28, 19, 10, 0)');
           ctx.translate(lx, interY);
           ctx.scale(1, interRy / interRx);
           ctx.fillStyle = ig;
@@ -630,16 +683,16 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
         ctx.globalAlpha = layersAlpha;
         ctx.translate(lx, ly);
         ctx.rotate(tilt);
-        ctx.scale(depthScale, depthScale);
-        if (clampedForShadow > 0.06) {
-          ctx.shadowColor = 'rgba(26, 18, 10, 0.17)';
-          ctx.shadowBlur = 18 * clampedForShadow;
-          ctx.shadowOffsetY = 9 * clampedForShadow;
+        ctx.scale(sx, sy);
+        if (clamped > 0.05) {
+          ctx.shadowColor = 'rgba(26, 18, 10, 0.2)';
+          ctx.shadowBlur = 20 * clamped;
+          ctx.shadowOffsetY = 10 * clamped;
         }
         ctx.drawImage(img, -targetW / 2, -targetH / 2, targetW, targetH);
         ctx.restore();
 
-        // Sync floating editorial HTML label directly to live viewport coordinates of each layer!
+        // Sync floating editorial HTML label directly to live viewport coordinates of each tilted layer!
         const labelEl = labelRefs.current[idx];
         if (labelEl) {
           const labelAlpha = computeLayerLabelAlpha(p, spec.splitDelay);
@@ -647,7 +700,7 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
             const localX = lx - g.buildAreaLeft;
             const localY = ly - g.buildAreaTop + targetH * spec.anchorY;
             const anchorX = localX + targetW * spec.anchorX;
-            const gap = 36;
+            const gap = 30;
             const finalX =
               spec.labelSide === 'right'
                 ? Math.min(g.buildAreaW - 8, anchorX + gap)
@@ -672,11 +725,11 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
     }
     if (statusTextRef.current) {
       const label =
-        p < 0.57
+        p < 0.56
           ? `LAYER ${String(Math.round(clamp01(explodeOverall) * 8)).padStart(2, '0')} / 08`
-          : p < 0.8
+          : p < 0.78
             ? 'STACKING'
-            : p < 0.93
+            : p < 0.94
               ? 'PLATING'
               : 'SERVED';
       statusTextRef.current.textContent = label;
@@ -913,7 +966,7 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
                 )}
                 {reducedView === 'served' && (
                   <img
-                    src={SITE_CONFIG.servedBoardSrc}
+                    src="/images/burger-on-board.webp"
                     alt="UPCHUCK smash burger served on a walnut board with golden fries and house sauce"
                     className="max-h-[400px] w-auto object-contain"
                   />
