@@ -5,34 +5,37 @@ export interface BurgerLayerSpec {
   note: string;
   src: string;
   labelSide: 'left' | 'right';
-  /** Relative width compared to the burger base unit (lush bold proportions) */
+  /** Relative width compared to the burger base unit */
   widthRatio: number;
-  /** Tightly stacked vertical offset (normalized units relative to stack base width) */
+  /** Tightly stacked vertical offset (every layer visibly peeks cleanly!) */
   stackedOffsetY: number;
-  /** Lush exploded vertical spread (normalized units relative to stack base width) */
+  /** Clean zero-overlap exploded vertical offset matching burger_video.mp4 */
   explodedOffsetY: number;
-  /** Organic alternating horizontal drift so the stack is NOT a rigid straight line */
+  /** Subtle alternating lateral offset so the stack feels photographic, not rigid */
   explodedOffsetX: number;
-  /** Alternating playful 3D tilt in radians at full separation */
+  /** Gentle organic editorial tilt in radians at full separation */
   explodedTilt: number;
-  /** Staggered split delay inside explode window (0..0.28) */
+  /** Monotonic unwrap/rewrap stagger delay (0..0.24) */
   splitDelay: number;
-  /** Pointer parallax multiplier (front/top layers float further) */
+  /** Pointer parallax multiplier (front/top layers drift further) */
   depth: number;
-  /** Z draw order (higher renders on top) */
+  /** Smooth critically damped follow speed (1/s) — NO bounce */
+  softRate: number;
+  /** Z draw order (higher renders in front/on top) */
   zIndex: number;
   /** Anchor X fraction inside rendered layer width for label leader dot (-0.5..0.5) */
   anchorX: number;
-  /** Vertical offset inside rendered layer for leader anchor (-0.5..0.5) */
+  /** Vertical anchor fraction inside rendered layer for leader (-0.5..0.5) */
   anchorY: number;
   accentColor: string;
 }
 
 /**
- * Exact 8-layer burger anatomy (top to bottom):
- * Top bun, Lettuce, Tomato, Cheese, Onion, Beef patty, Signature sauce, Bottom bun.
- * Features bigger editorial scale, organic alternating tilts, slight lateral sway,
- * and weighted staggered timing to mimic real photographic studio separation.
+ * Exact 8-layer physical burger anatomy matching hero, video, and final walnut plate:
+ *   01 Top bun -> 02 Lettuce -> 03 Tomato -> 04 Onion -> 05 Cheese -> 06 Beef patty -> 07 Signature sauce -> 08 Bottom bun
+ *
+ * All layers stay in strict physical order during unwrap and re-wrap so NO two
+ * layers ever collide, ghost, or cross-fade over each other.
  */
 export const BURGER_LAYERS: readonly BurgerLayerSpec[] = [
   {
@@ -42,17 +45,18 @@ export const BURGER_LAYERS: readonly BurgerLayerSpec[] = [
     note: 'Sesame brioche crown, butter-toasted golden',
     src: '/images/layer-01-top-bun.webp',
     labelSide: 'right',
-    widthRatio: 1.0,
-    stackedOffsetY: -0.255,
-    explodedOffsetY: -0.84,
-    explodedOffsetX: 0.014,
-    explodedTilt: -0.052,
+    widthRatio: 0.96,
+    stackedOffsetY: -0.288,
+    explodedOffsetY: -0.855,
+    explodedOffsetX: 0.008,
+    explodedTilt: -0.026,
     splitDelay: 0.0,
-    depth: 1.38,
+    depth: 1.32,
+    softRate: 7.5,
     zIndex: 8,
-    anchorX: 0.43,
+    anchorX: 0.44,
     anchorY: 0.06,
-    accentColor: '#E66E19',
+    accentColor: '#C86418',
   },
   {
     id: 'lettuce',
@@ -61,17 +65,18 @@ export const BURGER_LAYERS: readonly BurgerLayerSpec[] = [
     note: 'Crisp ruffled butter leaf, chilled bright',
     src: '/images/layer-02-lettuce.webp',
     labelSide: 'left',
-    widthRatio: 1.12,
-    stackedOffsetY: -0.142,
+    widthRatio: 1.09,
+    stackedOffsetY: -0.143,
     explodedOffsetY: -0.56,
-    explodedOffsetX: -0.028,
-    explodedTilt: 0.038,
-    splitDelay: 0.045,
-    depth: 1.1,
+    explodedOffsetX: -0.015,
+    explodedTilt: 0.018,
+    splitDelay: 0.035,
+    depth: 1.08,
+    softRate: 9.2,
     zIndex: 7,
     anchorX: -0.45,
     anchorY: 0.02,
-    accentColor: '#5BA316',
+    accentColor: '#4D9614',
   },
   {
     id: 'tomato',
@@ -80,55 +85,58 @@ export const BURGER_LAYERS: readonly BurgerLayerSpec[] = [
     note: 'Thick-cut ripe vine slices, flaky sea salt',
     src: '/images/layer-03-tomato.webp',
     labelSide: 'right',
-    widthRatio: 1.02,
-    stackedOffsetY: -0.068,
-    explodedOffsetY: -0.32,
-    explodedOffsetX: 0.024,
-    explodedTilt: -0.054,
-    splitDelay: 0.09,
-    depth: 0.94,
+    widthRatio: 1.01,
+    stackedOffsetY: -0.072,
+    explodedOffsetY: -0.325,
+    explodedOffsetX: 0.014,
+    explodedTilt: -0.022,
+    splitDelay: 0.07,
+    depth: 0.92,
+    softRate: 7.0,
     zIndex: 6,
     anchorX: 0.44,
     anchorY: 0.0,
-    accentColor: '#D1382B',
-  },
-  {
-    id: 'cheese',
-    indexLabel: '04',
-    name: 'Cheese',
-    note: 'Aged golden cheddar, dome-melted drape',
-    src: '/images/layer-04-cheese.webp',
-    labelSide: 'left',
-    widthRatio: 1.03,
-    stackedOffsetY: 0.044,
-    explodedOffsetY: -0.08,
-    explodedOffsetX: -0.019,
-    explodedTilt: 0.035,
-    splitDelay: 0.14,
-    depth: 0.78,
-    zIndex: 5,
-    anchorX: -0.43,
-    anchorY: -0.05,
-    accentColor: '#D99A0D',
+    accentColor: '#C72F22',
   },
   {
     id: 'onion',
-    indexLabel: '05',
+    indexLabel: '04',
     name: 'Onion',
     note: 'Crisp purple-red rings, shaved to order',
     src: '/images/layer-05-onion.webp',
-    labelSide: 'right',
-    widthRatio: 0.99,
-    stackedOffsetY: 0.01,
-    explodedOffsetY: 0.16,
-    explodedOffsetX: 0.028,
-    explodedTilt: -0.042,
-    splitDelay: 0.18,
-    depth: 0.65,
-    zIndex: 4,
-    anchorX: 0.44,
+    labelSide: 'left',
+    widthRatio: 0.96,
+    stackedOffsetY: 0.012,
+    explodedOffsetY: -0.115,
+    explodedOffsetX: -0.012,
+    explodedTilt: 0.015,
+    splitDelay: 0.105,
+    depth: 0.78,
+    softRate: 8.6,
+    zIndex: 5,
+    anchorX: -0.44,
     anchorY: 0.02,
-    accentColor: '#9E2A6E',
+    accentColor: '#8E2163',
+  },
+  {
+    id: 'cheese',
+    indexLabel: '05',
+    name: 'Cheese',
+    note: 'Aged golden cheddar, melted dome drape',
+    src: '/images/layer-04-cheese.webp',
+    labelSide: 'right',
+    widthRatio: 1.02,
+    stackedOffsetY: 0.074,
+    explodedOffsetY: 0.095,
+    explodedOffsetX: 0.01,
+    explodedTilt: -0.016,
+    splitDelay: 0.14,
+    depth: 0.66,
+    softRate: 5.8,
+    zIndex: 4,
+    anchorX: 0.43,
+    anchorY: -0.04,
+    accentColor: '#D6900A',
   },
   {
     id: 'beef-patty',
@@ -137,17 +145,18 @@ export const BURGER_LAYERS: readonly BurgerLayerSpec[] = [
     note: 'Cast-iron smashed crust, lacy charred edge',
     src: '/images/layer-06-patty.webp',
     labelSide: 'left',
-    widthRatio: 1.05,
+    widthRatio: 1.04,
     stackedOffsetY: 0.125,
-    explodedOffsetY: 0.39,
-    explodedOffsetX: -0.016,
-    explodedTilt: 0.026,
-    splitDelay: 0.22,
+    explodedOffsetY: 0.37,
+    explodedOffsetX: -0.008,
+    explodedTilt: 0.012,
+    splitDelay: 0.175,
     depth: 0.5,
+    softRate: 6.2,
     zIndex: 3,
     anchorX: -0.45,
     anchorY: 0.0,
-    accentColor: '#7A3E24',
+    accentColor: '#6D341E',
   },
   {
     id: 'signature-sauce',
@@ -157,16 +166,17 @@ export const BURGER_LAYERS: readonly BurgerLayerSpec[] = [
     src: '/images/layer-07-sauce.webp',
     labelSide: 'right',
     widthRatio: 0.92,
-    stackedOffsetY: 0.205,
-    explodedOffsetY: 0.62,
-    explodedOffsetX: 0.02,
-    explodedTilt: -0.034,
-    splitDelay: 0.26,
+    stackedOffsetY: 0.214,
+    explodedOffsetY: 0.6,
+    explodedOffsetX: 0.008,
+    explodedTilt: -0.014,
+    splitDelay: 0.21,
     depth: 0.36,
+    softRate: 6.8,
     zIndex: 2,
     anchorX: 0.42,
     anchorY: 0.0,
-    accentColor: '#C96320',
+    accentColor: '#C45B1A',
   },
   {
     id: 'bottom-bun',
@@ -175,16 +185,17 @@ export const BURGER_LAYERS: readonly BurgerLayerSpec[] = [
     note: 'Griddled brioche heel, built to hold',
     src: '/images/layer-08-bottom-bun.webp',
     labelSide: 'left',
-    widthRatio: 0.98,
-    stackedOffsetY: 0.265,
-    explodedOffsetY: 0.84,
-    explodedOffsetX: -0.008,
-    explodedTilt: 0.014,
-    splitDelay: 0.05,
+    widthRatio: 0.95,
+    stackedOffsetY: 0.27,
+    explodedOffsetY: 0.825,
+    explodedOffsetX: -0.004,
+    explodedTilt: 0.008,
+    splitDelay: 0.04,
     depth: 0.22,
+    softRate: 7.4,
     zIndex: 1,
     anchorX: -0.43,
     anchorY: 0.0,
-    accentColor: '#C66A20',
+    accentColor: '#BC621C',
   },
 ];
