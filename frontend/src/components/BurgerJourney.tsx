@@ -66,12 +66,11 @@ const FLOATING_SEEDS = [
   { bottom: '14%', left: '24%', rotate: '-60deg', scale: 0.78 },
 ] as const;
 
-// Exact seat measured directly on clean board-empty-perfect.webp (944 x 479) — the ONLY plate rendered!
-// Bare walnut gap runs x = 0.281 (ramekin right rim) .. 0.600 (fries leftmost tip).
-// Centered strictly inside the pocket so zero fry or ramekin gets clipped!
-const BOARD_BURGER_CX = 0.435;
-const BOARD_BURGER_BOTTOM_Y = 0.725;
-const BOARD_BURGER_WIDTH_RATIO = 0.335;
+// Exact heroic seat measured directly on low-angle board-empty-perfect.webp (1040 x 384)
+// Matches the user's reference silhouette: big commanding burger centered right behind the front bevel!
+const BOARD_BURGER_CX = 0.483;
+const BOARD_BURGER_BOTTOM_Y = 0.771;
+const BOARD_BURGER_WIDTH_RATIO = 0.435;
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
@@ -401,19 +400,19 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
       const travelX = lerp(g.heroCenterX, g.pinnedBuildCenterX, handoffEased);
       const travelY = lerp(g.heroCenterY, g.pinnedBuildCenterY, handoffEased) + arcLift;
 
-      // SINGLE real walnut serving board dimensions (board-empty-perfect.webp, 944 x 479)
+      // SINGLE real low-angle walnut serving board (board-empty-perfect.webp, 1040 x 384)
       const assets = assetsRef.current;
-      const boardW = Math.min(g.buildAreaW * 1.0, isDesktop ? 820 : 495);
+      const boardW = Math.min(g.buildAreaW * 1.04, isDesktop ? 880 : 420);
       const boardAspect = assets.boardEmpty
         ? assets.boardEmpty.naturalHeight / assets.boardEmpty.naturalWidth
-        : 479 / 944;
+        : 384 / 1040;
       const boardH = boardW * boardAspect;
       const boardFinalCX = g.pinnedBuildCenterX;
-      const boardFinalCY = g.pinnedBuildCenterY + boardH * (isDesktop ? 0.25 : 0.28);
-      const boardRiseOffsetY = (1 - plateRise) * (isDesktop ? 340 : 260);
+      const boardFinalCY = g.pinnedBuildCenterY + boardH * (isDesktop ? 0.36 : 0.42);
+      const boardRiseOffsetY = (1 - plateRise) * (isDesktop ? 320 : 240);
       const boardCY = boardFinalCY + boardRiseOffsetY;
 
-      // Exact landing seat inside bare walnut gap (between ramekin right 0.281 & fries left 0.600)!
+      // Exact landing seat directly on bare low-angle walnut center between ramekin & fries!
       const boardBurgerW = boardW * BOARD_BURGER_WIDTH_RATIO;
       const boardBurgerH = boardBurgerW * heroAspect;
       const boardSeatX = boardFinalCX + (BOARD_BURGER_CX - 0.5) * boardW;
@@ -422,7 +421,7 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
       const boardSeatCY = boardSeatBottomY - boardBurgerH / 2;
 
       // Clear vertical hover gap above bare walnut wood while empty board arrives
-      const highHoverCY = boardSeatCY - (isDesktop ? 168 : 102);
+      const highHoverCY = boardSeatCY - (isDesktop ? 168 : 108);
 
       const hoverBlend = easeInOutSine(clamp01((p - 0.7) / 0.1));
       const preDropX = lerp(travelX, boardSeatX, hoverBlend);
@@ -550,21 +549,21 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
 
       // 4. SINGLE REAL WALNUT BOARD (board-empty-perfect.webp) — NEVER swaps to another plate!
       if (assets.boardEmpty && plateRise > 0.01) {
-        // Soft natural table shadow beneath the walnut board on #FBF7EE cream (zero clipped cutout edge!)
-        const tableShadowX = boardFinalCX + ptr.x * 3 + boardW * 0.028;
-        const tableShadowY = boardCY + ptr.y * 2 + boardH * 0.22;
-        const tableRx = boardW * 0.52;
-        const tableRy = boardH * 0.34;
+        // Soft natural table shadow beneath the low-angle walnut board on #FBF7EE cream
+        const tableShadowX = boardFinalCX + ptr.x * 3 + boardW * 0.015;
+        const tableShadowY = boardCY + ptr.y * 2 + boardH * 0.44;
+        const tableRx = boardW * 0.51;
+        const tableRy = boardH * 0.14;
         const tsGrad = ctx.createRadialGradient(
           tableShadowX,
           tableShadowY,
-          tableRx * 0.22,
+          tableRx * 0.2,
           tableShadowX,
           tableShadowY,
           tableRx,
         );
-        tsGrad.addColorStop(0, `rgba(38, 22, 10, ${(0.24 * plateRise).toFixed(3)})`);
-        tsGrad.addColorStop(0.58, `rgba(48, 28, 12, ${(0.11 * plateRise).toFixed(3)})`);
+        tsGrad.addColorStop(0, `rgba(28, 15, 6, ${(0.28 * plateRise).toFixed(3)})`);
+        tsGrad.addColorStop(0.58, `rgba(42, 24, 10, ${(0.12 * plateRise).toFixed(3)})`);
         tsGrad.addColorStop(1, 'rgba(251, 247, 238, 0)');
         ctx.save();
         ctx.translate(tableShadowX, tableShadowY);
