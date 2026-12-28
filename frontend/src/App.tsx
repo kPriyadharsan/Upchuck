@@ -22,7 +22,7 @@ export default function App() {
   // Adapt navbar contrast (light-on-dark vs dark-on-cream) & active pill as user scrolls
   useEffect(() => {
     const updateNavFromScroll = () => {
-      const probeY = 54;
+      const probeY = 36;
       const themedSections = Array.from(
         document.querySelectorAll<HTMLElement>('[data-nav-theme]'),
       );

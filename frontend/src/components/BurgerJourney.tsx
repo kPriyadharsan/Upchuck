@@ -66,11 +66,11 @@ const FLOATING_SEEDS = [
   { bottom: '14%', left: '24%', rotate: '-60deg', scale: 0.78 },
 ] as const;
 
-// Pixel-locked 1:1 registration between hero-burger.webp, board-empty-1to1.webp (1129 x 601),
-// and the un-retouched real studio photograph board-full-real.webp (1129 x 601)!
-const BOARD_BURGER_CX = 0.502;
-const BOARD_BURGER_BOTTOM_Y = 0.727;
-const BOARD_BURGER_WIDTH_RATIO = 0.376;
+// Exact seat measured directly on clean board-empty-perfect.webp (944 x 479) — the ONLY plate rendered!
+// Zero second plate, zero swap, zero color shift!
+const BOARD_BURGER_CX = 0.45;
+const BOARD_BURGER_BOTTOM_Y = 0.705;
+const BOARD_BURGER_WIDTH_RATIO = 0.378;
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
@@ -97,16 +97,15 @@ function damp(current: number, target: number, rate: number, dt: number): number
 }
 
 /**
- * Pixel-perfect 3-act choreography (ZERO bounce, ZERO ghost overlap):
- *   Hero -> 0.06 : Exact pixel-perfect hero-burger.webp travels over dark curtain
- *   0.06 -> 0.095: Tight mechanical handoff into 8 separated studio photos (3D toasted top bun!)
- *   0.06 -> 0.40 : Smooth silky zero-bounce unwrap to clean non-overlapping peak
- *   0.40 -> 0.54 : Peak exploded hold with alternating editorial labels & soft hover cushion
- *   0.54 -> 0.70 : Weighted bottom-up re-wrap
- *   0.69 -> 0.725: Crisp lock back into pixel-perfect hero-burger.webp
- *   0.72 -> 0.84 : Pixel-locked empty walnut board (ramekin + fries, bare center) rises up below hovering burger
- *   0.85 -> 0.955: Exact same hero-burger.webp glides straight down onto its 1:1 board seat (ZERO bounce)
- *   0.955 -> 1.00: Seamless 0px pixel-locked swap to un-retouched real studio board-full-real.webp!
+ * Seamless single-burger, single-plate choreography (ZERO plate swap, ZERO color shift, ZERO bounce):
+ *   Hero -> 0.06 : Exact hero-burger.webp travels over receding dark curtain
+ *   0.06 -> 0.40 : Tight handoff into 8 color-matched studio layers (3D toasted top bun!), soft unwrap
+ *   0.40 -> 0.54 : Peak exploded hold with alternating editorial labels & soft hover reaction
+ *   0.54 -> 0.70 : Smooth bottom-up re-wrap
+ *   0.70 -> 0.72 : Lock straight back into exact same hero-burger.webp
+ *   0.72 -> 0.84 : SINGLE real empty walnut board (board-empty-perfect.webp) rises beneath hovering burger
+ *   0.85 -> 0.96 : Exact same hero-burger.webp glides straight down onto bare wood with natural contact shadow
+ *   0.96 -> 1.00 : Served hold — same burger, same plate, ZERO swap, ZERO color shift!
  */
 function computeLayerExplodeTarget(p: number, delay: number): number {
   const splitStart = 0.06 + delay * 0.36;
@@ -185,7 +184,6 @@ interface LoadedAssets {
   hero: HTMLImageElement | null;
   layers: (HTMLImageElement | null)[];
   boardEmpty: HTMLImageElement | null;
-  boardFull: HTMLImageElement | null;
 }
 
 interface BurgerJourneyProps {
@@ -246,7 +244,6 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
     hero: null,
     layers: BURGER_LAYERS.map(() => null),
     boardEmpty: null,
-    boardFull: null,
   });
 
   const [phase, setPhase] = useState<StagePhase>('build');
@@ -255,11 +252,11 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
   const [reducedView, setReducedView] = useState<'exploded' | 'stacked' | 'served'>('exploded');
   const [highlightedLayer, setHighlightedLayer] = useState<string | null>(null);
 
-  // Preload all pixel-perfect studio images so scrubbing is instant 60fps
+  // Preload ONE hero burger, 8 color-matched layers, and ONE real empty walnut board!
   useEffect(() => {
     let cancelled = false;
     let loaded = 0;
-    const total = BURGER_LAYERS.length + 3;
+    const total = BURGER_LAYERS.length + 2;
 
     const done = () => {
       loaded += 1;
@@ -289,9 +286,6 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
     });
     loadImg(SITE_CONFIG.servedBoardSrc, (img) => {
       assetsRef.current.boardEmpty = img;
-    });
-    loadImg(SITE_CONFIG.servedBoardFullSrc, (img) => {
-      assetsRef.current.boardFull = img;
     });
 
     return () => {
@@ -388,31 +382,20 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
       const plateRise = computePlateRise(p);
       const dropT = computeBurgerDrop(p);
 
-      // Determine crisp non-overlapping mode: solid hero burger vs separated 8 layers vs seated real board!
+      // Determine crisp non-overlapping mode: solid hero burger vs separated 8 layers
       const showSolidHero = p < 0.072 || p >= 0.708;
-      const showFullRealBoard = p >= 0.958;
 
       if (buildCopyRef.current) {
-        if (isDesktop) {
-          const swapFade =
-            p >= 0.72 && p < 0.82
-              ? Math.max(0.2, clamp01(1 - (p - 0.72) / 0.1))
-              : p >= 0.82 && p < 0.89
-                ? clamp01(0.2 + ((p - 0.82) / 0.07) * 0.8)
-                : 1;
-          buildCopyRef.current.style.opacity = swapFade.toFixed(3);
-          buildCopyRef.current.style.transform = 'none';
-        } else {
-          const copyAlpha = clamp01((handoffT - 0.55) / 0.38);
-          buildCopyRef.current.style.opacity = copyAlpha.toFixed(3);
-          buildCopyRef.current.style.transform = `translate3d(0, ${((1 - copyAlpha) * 18).toFixed(1)}px, 0)`;
-        }
+        buildCopyRef.current.style.opacity = isDesktop ? '1' : clamp01((handoffT - 0.55) / 0.38).toFixed(3);
+        buildCopyRef.current.style.transform = isDesktop
+          ? 'none'
+          : `translate3d(0, ${((1 - clamp01((handoffT - 0.55) / 0.38)) * 18).toFixed(1)}px, 0)`;
       }
 
       const maxBurgerW = isDesktop
         ? Math.min(g.buildAreaW * 0.58, 480)
         : Math.min(g.buildAreaW * 0.82, 326);
-      const maxExplodedSpan = g.buildAreaH * (isDesktop ? 0.91 : 0.8);
+      const maxExplodedSpan = g.buildAreaH * (isDesktop ? 0.91 : 0.74);
       const buildUnit = Math.min(maxBurgerW, maxExplodedSpan / (isDesktop ? 2.04 : 2.24));
 
       // Travel arc from Hero ring center to Cream stage center
@@ -420,22 +403,22 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
       const travelX = lerp(g.heroCenterX, g.pinnedBuildCenterX, handoffEased);
       const travelY = lerp(g.heroCenterY, g.pinnedBuildCenterY, handoffEased) + arcLift;
 
-      // Exact 1:1 registered board dimensions (both board-empty-1to1.webp & board-full-real.webp share 1129 x 601!)
+      // SINGLE real walnut serving board dimensions (board-empty-perfect.webp, 944 x 479)
       const assets = assetsRef.current;
-      const boardW = Math.min(g.buildAreaW * 1.0, isDesktop ? 830 : 495);
-      const boardAspect = assets.boardFull
-        ? assets.boardFull.naturalHeight / assets.boardFull.naturalWidth
-        : 601 / 1129;
+      const boardW = Math.min(g.buildAreaW * 1.0, isDesktop ? 820 : 495);
+      const boardAspect = assets.boardEmpty
+        ? assets.boardEmpty.naturalHeight / assets.boardEmpty.naturalWidth
+        : 479 / 944;
       const boardH = boardW * boardAspect;
       const boardFinalCX = g.pinnedBuildCenterX;
-      const boardFinalCY = g.pinnedBuildCenterY + boardH * (isDesktop ? 0.22 : 0.26);
+      const boardFinalCY = g.pinnedBuildCenterY + boardH * (isDesktop ? 0.25 : 0.28);
       const boardRiseOffsetY = (1 - plateRise) * (isDesktop ? 340 : 260);
       const boardCY = boardFinalCY + boardRiseOffsetY;
 
-      // Exact 1:1 seat where hero-burger.webp drops onto board-empty-1to1.webp -> locks into board-full-real.webp!
+      // Exact landing seat directly on bare walnut wood center!
       const heroAspect = assets.hero
         ? assets.hero.naturalHeight / assets.hero.naturalWidth
-        : 755 / 818;
+        : 737 / 804;
       const boardBurgerW = boardW * BOARD_BURGER_WIDTH_RATIO;
       const boardBurgerH = boardBurgerW * heroAspect;
       const boardSeatX = boardFinalCX + (BOARD_BURGER_CX - 0.5) * boardW;
@@ -444,7 +427,7 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
       const boardSeatCY = boardSeatBottomY - boardBurgerH / 2;
 
       // Clear vertical hover gap above bare walnut wood while empty board arrives
-      const highHoverCY = boardSeatCY - (isDesktop ? 132 : 88);
+      const highHoverCY = boardSeatCY - (isDesktop ? 172 : 104);
 
       const hoverBlend = easeInOutSine(clamp01((p - 0.7) / 0.1));
       const preDropX = lerp(travelX, boardSeatX, hoverBlend);
@@ -569,224 +552,262 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
         ctx.restore();
       }
 
-      // 4. FINAL SERVED STATE: 100% un-retouched real studio board-full-real.webp (Image 3 pixel-perfect!)
-      if (showFullRealBoard && assets.boardFull) {
+      // 4. SINGLE REAL WALNUT BOARD (board-empty-perfect.webp) — NEVER swaps to another plate!
+      if (assets.boardEmpty && plateRise > 0.01) {
+        // Soft natural table shadow beneath the walnut board on #FBF7EE cream (zero clipped cutout edge!)
+        const tableShadowX = boardFinalCX + ptr.x * 3 + boardW * 0.028;
+        const tableShadowY = boardCY + ptr.y * 2 + boardH * 0.22;
+        const tableRx = boardW * 0.52;
+        const tableRy = boardH * 0.34;
+        const tsGrad = ctx.createRadialGradient(
+          tableShadowX,
+          tableShadowY,
+          tableRx * 0.22,
+          tableShadowX,
+          tableShadowY,
+          tableRx,
+        );
+        tsGrad.addColorStop(0, `rgba(38, 22, 10, ${(0.24 * plateRise).toFixed(3)})`);
+        tsGrad.addColorStop(0.58, `rgba(48, 28, 12, ${(0.11 * plateRise).toFixed(3)})`);
+        tsGrad.addColorStop(1, 'rgba(251, 247, 238, 0)');
         ctx.save();
-        ctx.translate(boardFinalCX + ptr.x * 3, boardFinalCY + ptr.y * 2);
-        ctx.drawImage(assets.boardFull, -boardW / 2, -boardH / 2, boardW, boardH);
+        ctx.translate(tableShadowX, tableShadowY);
+        ctx.scale(1, tableRy / tableRx);
+        ctx.fillStyle = tsGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, tableRx, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
-      } else {
-        // 4b. Rising EMPTY pixel-locked walnut board + ramekin + fries (while burger hovers/drops!)
-        if (assets.boardEmpty && plateRise > 0.01) {
-          ctx.save();
-          ctx.globalAlpha = plateRise;
-          ctx.translate(boardFinalCX + ptr.x * 3, boardCY + ptr.y * 2);
-          ctx.drawImage(assets.boardEmpty, -boardW / 2, -boardH / 2, boardW, boardH);
-          ctx.restore();
 
-          // Real projected landing shadow on bare wood darkening as the burger settles!
-          const woodShadowY = boardSeatBottomY + boardRiseOffsetY - 4;
-          const woodShadowAlpha = lerp(0.24, 0.72, dropT) * plateRise;
-          const woodShadowRx = boardBurgerW * lerp(0.56, 0.42, dropT);
-          const woodShadowRy = lerp(26, 11, dropT);
-          const wsGrad = ctx.createRadialGradient(
-            centerX + ptr.x * 3,
-            woodShadowY,
-            woodShadowRx * 0.08,
-            centerX + ptr.x * 3,
-            woodShadowY,
-            woodShadowRx,
+        ctx.save();
+        ctx.globalAlpha = plateRise;
+        ctx.translate(boardFinalCX + ptr.x * 3, boardCY + ptr.y * 2);
+        ctx.drawImage(assets.boardEmpty, -boardW / 2, -boardH / 2, boardW, boardH);
+        ctx.restore();
+
+        // Dual realistic walnut wood shadows cast by our exact burger (key light upper-left -> shadow leans slightly right):
+        // (a) Soft wide ambient occlusion shadow shrinking & darkening as burger nears wood
+        const woodShadowX = centerX + ptr.x * 3 + lerp(2, 7, dropT);
+        const woodShadowY = boardSeatBottomY + boardRiseOffsetY - 3;
+        const woodShadowAlpha = lerp(0.24, 0.66, dropT) * plateRise;
+        const woodShadowRx = boardBurgerW * lerp(0.56, 0.47, dropT);
+        const woodShadowRy = lerp(26, 15, dropT);
+        const wsGrad = ctx.createRadialGradient(
+          woodShadowX,
+          woodShadowY,
+          woodShadowRx * 0.08,
+          woodShadowX,
+          woodShadowY,
+          woodShadowRx,
+        );
+        wsGrad.addColorStop(0, `rgba(18, 8, 2, ${woodShadowAlpha.toFixed(3)})`);
+        wsGrad.addColorStop(0.6, `rgba(26, 12, 4, ${(woodShadowAlpha * 0.4).toFixed(3)})`);
+        wsGrad.addColorStop(1, 'rgba(26, 12, 4, 0)');
+        ctx.save();
+        ctx.translate(woodShadowX, woodShadowY);
+        ctx.scale(1, woodShadowRy / woodShadowRx);
+        ctx.fillStyle = wsGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, woodShadowRx, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // (b) Tight dark heel-bun contact crease appearing smoothly right at touchdown!
+        if (dropT > 0.68) {
+          const contactT = clamp01((dropT - 0.68) / 0.32);
+          const creaseRx = boardBurgerW * 0.4;
+          const creaseRy = 7.5;
+          const cGrad = ctx.createRadialGradient(
+            centerX + ptr.x * 3 + 2,
+            woodShadowY - 2,
+            creaseRx * 0.12,
+            centerX + ptr.x * 3 + 2,
+            woodShadowY - 2,
+            creaseRx,
           );
-          wsGrad.addColorStop(0, `rgba(18, 9, 3, ${woodShadowAlpha.toFixed(3)})`);
-          wsGrad.addColorStop(0.62, `rgba(26, 13, 5, ${(woodShadowAlpha * 0.35).toFixed(3)})`);
-          wsGrad.addColorStop(1, 'rgba(26, 13, 5, 0)');
+          cGrad.addColorStop(0, `rgba(10, 4, 1, ${(0.82 * contactT).toFixed(3)})`);
+          cGrad.addColorStop(1, 'rgba(10, 4, 1, 0)');
           ctx.save();
-          ctx.translate(centerX + ptr.x * 3, woodShadowY);
-          ctx.scale(1, woodShadowRy / woodShadowRx);
-          ctx.fillStyle = wsGrad;
+          ctx.translate(centerX + ptr.x * 3 + 2, woodShadowY - 2);
+          ctx.scale(1, creaseRy / creaseRx);
+          ctx.fillStyle = cGrad;
           ctx.beginPath();
-          ctx.arc(0, 0, woodShadowRx, 0, Math.PI * 2);
+          ctx.arc(0, 0, creaseRx, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
         }
-
-        // 5. ACT 1 & ACT 3: Solid pixel-perfect hero-burger.webp (NO ghost overlap!)
-        if (showSolidHero && assets.hero) {
-          const drawH = heroDrawW * heroAspect;
-          const tiltFlatten = 1 - Math.max(dropT, handoffT * 0.5);
-          const rot = ptr.x * 0.045 * tiltFlatten;
-          const landingCushion =
-            p >= 0.91 && p <= 0.96
-              ? Math.sin(clamp01((p - 0.91) / 0.05) * Math.PI) * 0.015
-              : 0;
-
-          ctx.save();
-          ctx.translate(
-            centerX + ptr.x * lerp(14, 3, Math.max(handoffEased, dropT)),
-            centerY + ptr.y * lerp(10, 2, Math.max(handoffEased, dropT)),
-          );
-          ctx.rotate(rot);
-          ctx.scale(1 + landingCushion * 0.8, 1 - landingCushion);
-
-          if (handoffT < 0.96) {
-            ctx.shadowColor = `rgba(0, 0, 0, ${(0.5 * (1 - handoffEased * 0.65)).toFixed(3)})`;
-            ctx.shadowBlur = lerp(42, 18, handoffEased);
-            ctx.shadowOffsetY = lerp(24, 10, handoffEased);
-          } else if (plateRise > 0.1 && dropT < 0.95) {
-            ctx.shadowColor = `rgba(0, 0, 0, ${(0.2 * (1 - dropT)).toFixed(3)})`;
-            ctx.shadowBlur = 22 * (1 - dropT);
-            ctx.shadowOffsetY = 14 * (1 - dropT);
-          }
-
-          ctx.drawImage(assets.hero, -heroDrawW / 2, -drawH / 2, heroDrawW, drawH);
-          ctx.restore();
-
-          labelRefs.current.forEach((el) => {
-            if (el) el.style.opacity = '0';
-          });
-        } else {
-          // 6. ACT 2: Crisp 8 separated studio layers (flush 3D toasted top bun, rich cheddar, zero overlap, zero bounce!)
-          let hoveredIdx = -1;
-          if (explodeOverall > 0.3 && ptr.screenX >= 0) {
-            for (let i = 0; i < BURGER_LAYERS.length; i += 1) {
-              const r = prevLayerRectsRef.current[i];
-              if (
-                ptr.screenX >= r.x - 14 &&
-                ptr.screenX <= r.x + r.w + 14 &&
-                ptr.screenY >= r.y - 6 &&
-                ptr.screenY <= r.y + r.h + 6
-              ) {
-                hoveredIdx = i;
-                break;
-              }
-            }
-          }
-
-          const drawOrder = BURGER_LAYERS.map((spec, idx) => ({ spec, idx })).sort(
-            (a, b) => a.spec.zIndex - b.spec.zIndex,
-          );
-
-          for (const { spec, idx } of drawOrder) {
-            const img = assets.layers[idx];
-            if (!img || !img.complete || img.naturalWidth === 0) continue;
-
-            const targetExplode = computeLayerExplodeTarget(p, spec.splitDelay);
-            const state = softLayersRef.current[idx];
-
-            let hoverX = 0;
-            let hoverY = 0;
-            let hoverRot = 0;
-            let hoverSq = 0;
-            if (hoveredIdx === idx) {
-              hoverX = ptr.x * 12;
-              hoverY = ptr.y * 8;
-              hoverRot = ptr.x * 0.036;
-              hoverSq = 0.02;
-            } else if (hoveredIdx >= 0 && Math.abs(hoveredIdx - idx) === 1) {
-              hoverY = (idx < hoveredIdx ? -1 : 1) * 9;
-            }
-
-            const floatY = Math.sin(now * 0.0014 + idx * 0.95) * 2.2 * targetExplode;
-            const targetX =
-              spec.explodedOffsetX * targetExplode * activeUnit +
-              ptr.x * 16 * spec.depth * (0.25 + targetExplode * 0.75) +
-              hoverX;
-            const targetY =
-              lerp(spec.stackedOffsetY, spec.explodedOffsetY, targetExplode) * activeUnit +
-              floatY +
-              ptr.y * 9 * spec.depth * (0.25 + targetExplode * 0.75) +
-              hoverY;
-            const targetRot =
-              spec.explodedTilt * targetExplode +
-              ptr.x * 0.022 * spec.depth * (0.25 + targetExplode * 0.75) +
-              hoverRot;
-            const targetScaleX = 1 + hoverSq * 0.78;
-            const targetScaleY = 1 - hoverSq;
-
-            if (!state.initialized) {
-              state.x = targetX;
-              state.y = targetY;
-              state.rot = targetRot;
-              state.scaleX = targetScaleX;
-              state.scaleY = targetScaleY;
-              state.initialized = true;
-            } else {
-              state.x = damp(state.x, targetX, spec.softRate, dt);
-              state.y = damp(state.y, targetY, spec.softRate, dt);
-              state.rot = damp(state.rot, targetRot, spec.softRate * 0.92, dt);
-              state.scaleX = damp(state.scaleX, targetScaleX, 8.5, dt);
-              state.scaleY = damp(state.scaleY, targetScaleY, 8.5, dt);
-            }
-
-            const targetW = activeUnit * spec.widthRatio;
-            const targetH = targetW * (img.naturalHeight / img.naturalWidth);
-            const lx = travelX + state.x;
-            const ly = travelY + state.y;
-
-            prevLayerRectsRef.current[idx] = {
-              x: lx - targetW / 2,
-              y: ly - targetH / 2,
-              w: targetW,
-              h: targetH,
-            };
-
-            if (spec.zIndex > 1 && targetExplode > 0.04) {
-              ctx.save();
-              const shadowAlpha = 0.14 * targetExplode;
-              const rx = targetW * 0.43;
-              const ry = Math.max(5, targetH * 0.15);
-              const syShadow = ly + targetH * 0.34 + 9 * targetExplode;
-              const ig = ctx.createRadialGradient(lx, syShadow, rx * 0.1, lx, syShadow, rx);
-              ig.addColorStop(0, `rgba(28, 19, 10, ${shadowAlpha.toFixed(3)})`);
-              ig.addColorStop(1, 'rgba(28, 19, 10, 0)');
-              ctx.translate(lx, syShadow);
-              ctx.scale(1, ry / rx);
-              ctx.fillStyle = ig;
-              ctx.beginPath();
-              ctx.arc(0, 0, rx, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.restore();
-            }
-
-            ctx.save();
-            ctx.translate(lx, ly);
-            ctx.rotate(state.rot);
-            ctx.scale(state.scaleX, state.scaleY);
-            if (targetExplode > 0.05) {
-              ctx.shadowColor = 'rgba(26, 18, 10, 0.17)';
-              ctx.shadowBlur = 16 * targetExplode;
-              ctx.shadowOffsetY = 8 * targetExplode;
-            }
-            ctx.drawImage(img, -targetW / 2, -targetH / 2, targetW, targetH);
-            ctx.restore();
-
-            const labelEl = labelRefs.current[idx];
-            if (labelEl) {
-              const labelAlpha = computeLayerLabelAlpha(p, spec.splitDelay);
-              if (isDesktop && labelAlpha > 0.01 && handoffT > 0.92) {
-                const localX = lx - g.buildAreaLeft;
-                const localY = ly - g.buildAreaTop + targetH * spec.anchorY;
-                const anchorX = localX + targetW * spec.anchorX;
-                const gap = 30;
-                const finalX =
-                  spec.labelSide === 'right'
-                    ? Math.min(g.buildAreaW - 8, anchorX + gap)
-                    : Math.max(8, anchorX - gap);
-                const slide = (1 - labelAlpha) * (spec.labelSide === 'right' ? 12 : -12);
-                labelEl.style.opacity = labelAlpha.toFixed(3);
-                labelEl.style.transform = `translate3d(${(finalX + slide).toFixed(1)}px, ${localY.toFixed(1)}px, 0) translate(${spec.labelSide === 'right' ? '0%' : '-100%'}, -50%)`;
-              } else {
-                labelEl.style.opacity = '0';
-              }
-            }
-          }
-        }
       }
 
-      if (showFullRealBoard) {
+      // 5. ACT 1 & ACT 3: Solid exact same hero-burger.webp (NO ghost overlap, NO swap, ZERO color shift!)
+      if (showSolidHero && assets.hero) {
+        const drawH = heroDrawW * heroAspect;
+        const tiltFlatten = 1 - Math.max(dropT, handoffT * 0.5);
+        const rot = ptr.x * 0.045 * tiltFlatten;
+        const landingCushion =
+          p >= 0.91 && p <= 0.96
+            ? Math.sin(clamp01((p - 0.91) / 0.05) * Math.PI) * 0.015
+            : 0;
+
+        ctx.save();
+        ctx.translate(
+          centerX + ptr.x * lerp(14, 3, Math.max(handoffEased, dropT)),
+          centerY + ptr.y * lerp(10, 2, Math.max(handoffEased, dropT)),
+        );
+        ctx.rotate(rot);
+        ctx.scale(1 + landingCushion * 0.8, 1 - landingCushion);
+
+        if (handoffT < 0.96) {
+          ctx.shadowColor = `rgba(0, 0, 0, ${(0.5 * (1 - handoffEased * 0.65)).toFixed(3)})`;
+          ctx.shadowBlur = lerp(42, 18, handoffEased);
+          ctx.shadowOffsetY = lerp(24, 10, handoffEased);
+        } else if (plateRise > 0.1 && dropT < 0.95) {
+          ctx.shadowColor = `rgba(0, 0, 0, ${(0.2 * (1 - dropT)).toFixed(3)})`;
+          ctx.shadowBlur = 22 * (1 - dropT);
+          ctx.shadowOffsetY = 14 * (1 - dropT);
+        }
+
+        ctx.drawImage(assets.hero, -heroDrawW / 2, -drawH / 2, heroDrawW, drawH);
+        ctx.restore();
+
         labelRefs.current.forEach((el) => {
           if (el) el.style.opacity = '0';
         });
+      } else {
+        // 6. ACT 2: Crisp 8 color-matched studio layers (3D toasted top bun, zero overlap, zero bounce!)
+        let hoveredIdx = -1;
+        if (explodeOverall > 0.3 && ptr.screenX >= 0) {
+          for (let i = 0; i < BURGER_LAYERS.length; i += 1) {
+            const r = prevLayerRectsRef.current[i];
+            if (
+              ptr.screenX >= r.x - 14 &&
+              ptr.screenX <= r.x + r.w + 14 &&
+              ptr.screenY >= r.y - 6 &&
+              ptr.screenY <= r.y + r.h + 6
+            ) {
+              hoveredIdx = i;
+              break;
+            }
+          }
+        }
+
+        const drawOrder = BURGER_LAYERS.map((spec, idx) => ({ spec, idx })).sort(
+          (a, b) => a.spec.zIndex - b.spec.zIndex,
+        );
+
+        for (const { spec, idx } of drawOrder) {
+          const img = assets.layers[idx];
+          if (!img || !img.complete || img.naturalWidth === 0) continue;
+
+          const targetExplode = computeLayerExplodeTarget(p, spec.splitDelay);
+          const state = softLayersRef.current[idx];
+
+          let hoverX = 0;
+          let hoverY = 0;
+          let hoverRot = 0;
+          let hoverSq = 0;
+          if (hoveredIdx === idx) {
+            hoverX = ptr.x * 12;
+            hoverY = ptr.y * 8;
+            hoverRot = ptr.x * 0.036;
+            hoverSq = 0.02;
+          } else if (hoveredIdx >= 0 && Math.abs(hoveredIdx - idx) === 1) {
+            hoverY = (idx < hoveredIdx ? -1 : 1) * 9;
+          }
+
+          const floatY = Math.sin(now * 0.0014 + idx * 0.95) * 2.2 * targetExplode;
+          const targetX =
+            spec.explodedOffsetX * targetExplode * activeUnit +
+            ptr.x * 16 * spec.depth * (0.25 + targetExplode * 0.75) +
+            hoverX;
+          const targetY =
+            lerp(spec.stackedOffsetY, spec.explodedOffsetY, targetExplode) * activeUnit +
+            floatY +
+            ptr.y * 9 * spec.depth * (0.25 + targetExplode * 0.75) +
+            hoverY;
+          const targetRot =
+            spec.explodedTilt * targetExplode +
+            ptr.x * 0.022 * spec.depth * (0.25 + targetExplode * 0.75) +
+            hoverRot;
+          const targetScaleX = 1 + hoverSq * 0.78;
+          const targetScaleY = 1 - hoverSq;
+
+          if (!state.initialized) {
+            state.x = targetX;
+            state.y = targetY;
+            state.rot = targetRot;
+            state.scaleX = targetScaleX;
+            state.scaleY = targetScaleY;
+            state.initialized = true;
+          } else {
+            state.x = damp(state.x, targetX, spec.softRate, dt);
+            state.y = damp(state.y, targetY, spec.softRate, dt);
+            state.rot = damp(state.rot, targetRot, spec.softRate * 0.92, dt);
+            state.scaleX = damp(state.scaleX, targetScaleX, 8.5, dt);
+            state.scaleY = damp(state.scaleY, targetScaleY, 8.5, dt);
+          }
+
+          const targetW = activeUnit * spec.widthRatio;
+          const targetH = targetW * (img.naturalHeight / img.naturalWidth);
+          const lx = travelX + state.x;
+          const ly = travelY + state.y;
+
+          prevLayerRectsRef.current[idx] = {
+            x: lx - targetW / 2,
+            y: ly - targetH / 2,
+            w: targetW,
+            h: targetH,
+          };
+
+          if (spec.zIndex > 1 && targetExplode > 0.04) {
+            ctx.save();
+            const shadowAlpha = 0.14 * targetExplode;
+            const rx = targetW * 0.43;
+            const ry = Math.max(5, targetH * 0.15);
+            const syShadow = ly + targetH * 0.34 + 9 * targetExplode;
+            const ig = ctx.createRadialGradient(lx, syShadow, rx * 0.1, lx, syShadow, rx);
+            ig.addColorStop(0, `rgba(28, 19, 10, ${shadowAlpha.toFixed(3)})`);
+            ig.addColorStop(1, 'rgba(28, 19, 10, 0)');
+            ctx.translate(lx, syShadow);
+            ctx.scale(1, ry / rx);
+            ctx.fillStyle = ig;
+            ctx.beginPath();
+            ctx.arc(0, 0, rx, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          ctx.save();
+          ctx.translate(lx, ly);
+          ctx.rotate(state.rot);
+          ctx.scale(state.scaleX, state.scaleY);
+          if (targetExplode > 0.05) {
+            ctx.shadowColor = 'rgba(26, 18, 10, 0.17)';
+            ctx.shadowBlur = 16 * targetExplode;
+            ctx.shadowOffsetY = 8 * targetExplode;
+          }
+          ctx.drawImage(img, -targetW / 2, -targetH / 2, targetW, targetH);
+          ctx.restore();
+
+          const labelEl = labelRefs.current[idx];
+          if (labelEl) {
+            const labelAlpha = computeLayerLabelAlpha(p, spec.splitDelay);
+            if (isDesktop && labelAlpha > 0.01 && handoffT > 0.92) {
+              const localX = lx - g.buildAreaLeft;
+              const localY = ly - g.buildAreaTop + targetH * spec.anchorY;
+              const anchorX = localX + targetW * spec.anchorX;
+              const gap = 30;
+              const finalX =
+                spec.labelSide === 'right'
+                  ? Math.min(g.buildAreaW - 8, anchorX + gap)
+                  : Math.max(8, anchorX - gap);
+              const slide = (1 - labelAlpha) * (spec.labelSide === 'right' ? 12 : -12);
+              labelEl.style.opacity = labelAlpha.toFixed(3);
+              labelEl.style.transform = `translate3d(${(finalX + slide).toFixed(1)}px, ${localY.toFixed(1)}px, 0) translate(${spec.labelSide === 'right' ? '0%' : '-100%'}, -50%)`;
+            } else {
+              labelEl.style.opacity = '0';
+            }
+          }
+        }
       }
 
       if (progressBarRef.current) {
