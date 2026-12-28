@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDown, ArrowRight } from 'lucide-react';
-import { BURGER_LAYERS } from '../data/burgerLayers';
+import { HERO_BASE_HEIGHT, HERO_BASE_WIDTH, HERO_SLICES } from '../data/heroSlices';
 import { SITE_CONFIG } from '../data/siteConfig';
 import { useMagnetic } from '../hooks/useMagnetic';
 import { useReducedMotion } from '../hooks/useReducedMotion';
@@ -67,10 +67,11 @@ const FLOATING_SEEDS = [
 ] as const;
 
 // Exact seat measured directly on clean board-empty-perfect.webp (944 x 479) — the ONLY plate rendered!
-// Zero second plate, zero swap, zero color shift!
-const BOARD_BURGER_CX = 0.45;
-const BOARD_BURGER_BOTTOM_Y = 0.705;
-const BOARD_BURGER_WIDTH_RATIO = 0.378;
+// Bare walnut gap runs x = 0.281 (ramekin right rim) .. 0.600 (fries leftmost tip).
+// Centered strictly inside the pocket so zero fry or ramekin gets clipped!
+const BOARD_BURGER_CX = 0.435;
+const BOARD_BURGER_BOTTOM_Y = 0.725;
+const BOARD_BURGER_WIDTH_RATIO = 0.335;
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
@@ -97,20 +98,19 @@ function damp(current: number, target: number, rate: number, dt: number): number
 }
 
 /**
- * Seamless single-burger, single-plate choreography (ZERO plate swap, ZERO color shift, ZERO bounce):
- *   Hero -> 0.06 : Exact hero-burger.webp travels over receding dark curtain
- *   0.06 -> 0.40 : Tight handoff into 8 color-matched studio layers (3D toasted top bun!), soft unwrap
+ * ONE burger, 8 pixel-exact slices, ONE real walnut plate (ZERO swap, ZERO 2nd burger, ZERO flicker, ZERO bounce):
+ *   Hero -> 0.06 : Exact same 8 hero-slice layers locked tight (= 100% hero-burger.webp, 0px diff!)
+ *   0.06 -> 0.40 : Those EXACT SAME 8 hero slices glide vertically apart as 3D interior caps unfold behind them
  *   0.40 -> 0.54 : Peak exploded hold with alternating editorial labels & soft hover reaction
- *   0.54 -> 0.70 : Smooth bottom-up re-wrap
- *   0.70 -> 0.72 : Lock straight back into exact same hero-burger.webp
- *   0.72 -> 0.84 : SINGLE real empty walnut board (board-empty-perfect.webp) rises beneath hovering burger
- *   0.85 -> 0.96 : Exact same hero-burger.webp glides straight down onto bare wood with natural contact shadow
+ *   0.54 -> 0.70 : Exact same 8 slices glide cleanly back together, tucking interior caps flat
+ *   0.70 -> 0.84 : SINGLE real empty walnut board (board-empty-perfect.webp) rises beneath the hovering burger
+ *   0.85 -> 0.96 : Exact same burger glides straight down into the bare walnut pocket between ramekin & fries
  *   0.96 -> 1.00 : Served hold — same burger, same plate, ZERO swap, ZERO color shift!
  */
 function computeLayerExplodeTarget(p: number, delay: number): number {
   const splitStart = 0.06 + delay * 0.36;
   const splitDur = 0.25;
-  const rewrapStart = 0.54 + (0.21 - delay) * 0.24;
+  const rewrapStart = 0.54 + (0.18 - delay) * 0.24;
   const rewrapDur = 0.135;
 
   if (p < splitStart) return 0;
@@ -181,8 +181,8 @@ interface JourneyGeometry {
 }
 
 interface LoadedAssets {
-  hero: HTMLImageElement | null;
-  layers: (HTMLImageElement | null)[];
+  slices: (HTMLImageElement | null)[];
+  caps: (HTMLImageElement | null)[];
   boardEmpty: HTMLImageElement | null;
 }
 
@@ -227,7 +227,7 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
   const geomRef = useRef<JourneyGeometry | null>(null);
 
   const softLayersRef = useRef<SoftLayerState[]>(
-    BURGER_LAYERS.map(() => ({
+    HERO_SLICES.map(() => ({
       x: 0,
       y: 0,
       rot: 0,
@@ -237,12 +237,12 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
     })),
   );
   const prevLayerRectsRef = useRef<{ x: number; y: number; w: number; h: number }[]>(
-    BURGER_LAYERS.map(() => ({ x: 0, y: 0, w: 0, h: 0 })),
+    HERO_SLICES.map(() => ({ x: 0, y: 0, w: 0, h: 0 })),
   );
 
   const assetsRef = useRef<LoadedAssets>({
-    hero: null,
-    layers: BURGER_LAYERS.map(() => null),
+    slices: HERO_SLICES.map(() => null),
+    caps: HERO_SLICES.map(() => null),
     boardEmpty: null,
   });
 
@@ -252,11 +252,11 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
   const [reducedView, setReducedView] = useState<'exploded' | 'stacked' | 'served'>('exploded');
   const [highlightedLayer, setHighlightedLayer] = useState<string | null>(null);
 
-  // Preload ONE hero burger, 8 color-matched layers, and ONE real empty walnut board!
+  // Preload ONE burger split into 8 pixel-exact hero slices + 8 hidden 3D caps + ONE real walnut board!
   useEffect(() => {
     let cancelled = false;
     let loaded = 0;
-    const total = BURGER_LAYERS.length + 2;
+    const total = HERO_SLICES.length * 2 + 1;
 
     const done = () => {
       loaded += 1;
@@ -276,12 +276,12 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
       img.src = src;
     };
 
-    loadImg(SITE_CONFIG.heroBurgerSrc, (img) => {
-      assetsRef.current.hero = img;
-    });
-    BURGER_LAYERS.forEach((layer, idx) => {
-      loadImg(layer.src, (img) => {
-        assetsRef.current.layers[idx] = img;
+    HERO_SLICES.forEach((slice, idx) => {
+      loadImg(slice.src, (img) => {
+        assetsRef.current.slices[idx] = img;
+      });
+      loadImg(slice.capSrc, (img) => {
+        assetsRef.current.caps[idx] = img;
       });
     });
     loadImg(SITE_CONFIG.servedBoardSrc, (img) => {
@@ -382,9 +382,6 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
       const plateRise = computePlateRise(p);
       const dropT = computeBurgerDrop(p);
 
-      // Determine crisp non-overlapping mode: solid hero burger vs separated 8 layers
-      const showSolidHero = p < 0.072 || p >= 0.708;
-
       if (buildCopyRef.current) {
         buildCopyRef.current.style.opacity = isDesktop ? '1' : clamp01((handoffT - 0.55) / 0.38).toFixed(3);
         buildCopyRef.current.style.transform = isDesktop
@@ -392,11 +389,12 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
           : `translate3d(0, ${((1 - clamp01((handoffT - 0.55) / 0.38)) * 18).toFixed(1)}px, 0)`;
       }
 
+      const heroAspect = HERO_BASE_HEIGHT / HERO_BASE_WIDTH;
       const maxBurgerW = isDesktop
-        ? Math.min(g.buildAreaW * 0.58, 480)
-        : Math.min(g.buildAreaW * 0.82, 326);
-      const maxExplodedSpan = g.buildAreaH * (isDesktop ? 0.91 : 0.74);
-      const buildUnit = Math.min(maxBurgerW, maxExplodedSpan / (isDesktop ? 2.04 : 2.24));
+        ? Math.min(g.buildAreaW * 0.56, 465)
+        : Math.min(g.buildAreaW * 0.74, 285);
+      const maxExplodedSpan = g.buildAreaH * (isDesktop ? 0.89 : 0.61);
+      const buildUnit = Math.min(maxBurgerW, maxExplodedSpan / (1.96 * heroAspect));
 
       // Travel arc from Hero ring center to Cream stage center
       const arcLift = -Math.sin(handoffEased * Math.PI) * (isDesktop ? 24 : 14);
@@ -415,10 +413,7 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
       const boardRiseOffsetY = (1 - plateRise) * (isDesktop ? 340 : 260);
       const boardCY = boardFinalCY + boardRiseOffsetY;
 
-      // Exact landing seat directly on bare walnut wood center!
-      const heroAspect = assets.hero
-        ? assets.hero.naturalHeight / assets.hero.naturalWidth
-        : 737 / 804;
+      // Exact landing seat inside bare walnut gap (between ramekin right 0.281 & fries left 0.600)!
       const boardBurgerW = boardW * BOARD_BURGER_WIDTH_RATIO;
       const boardBurgerH = boardBurgerW * heroAspect;
       const boardSeatX = boardFinalCX + (BOARD_BURGER_CX - 0.5) * boardW;
@@ -427,20 +422,21 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
       const boardSeatCY = boardSeatBottomY - boardBurgerH / 2;
 
       // Clear vertical hover gap above bare walnut wood while empty board arrives
-      const highHoverCY = boardSeatCY - (isDesktop ? 172 : 104);
+      const highHoverCY = boardSeatCY - (isDesktop ? 168 : 102);
 
       const hoverBlend = easeInOutSine(clamp01((p - 0.7) / 0.1));
       const preDropX = lerp(travelX, boardSeatX, hoverBlend);
       const preDropY = lerp(travelY, highHoverCY, hoverBlend);
       const preDropW = lerp(
-        lerp(g.heroW, buildUnit * 1.02, handoffEased),
+        lerp(g.heroW, buildUnit, handoffEased),
         boardBurgerW * 1.02,
         hoverBlend,
       );
 
       const centerX = lerp(preDropX, boardSeatX, dropT);
       const centerY = lerp(preDropY, boardSeatCY, dropT);
-      const heroDrawW = lerp(preDropW, boardBurgerW, dropT);
+      const drawW = lerp(preDropW, boardBurgerW, dropT);
+      const drawH = drawW * heroAspect;
       const activeUnit = buildUnit;
 
       // 1. Subtle volumetric warm golden studio glow behind cream stage
@@ -638,174 +634,194 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
         }
       }
 
-      // 5. ACT 1 & ACT 3: Solid exact same hero-burger.webp (NO ghost overlap, NO swap, ZERO color shift!)
-      if (showSolidHero && assets.hero) {
-        const drawH = heroDrawW * heroAspect;
-        const tiltFlatten = 1 - Math.max(dropT, handoffT * 0.5);
-        const rot = ptr.x * 0.045 * tiltFlatten;
-        const landingCushion =
-          p >= 0.91 && p <= 0.96
-            ? Math.sin(clamp01((p - 0.91) / 0.05) * Math.PI) * 0.015
-            : 0;
+      // 5. UNIFIED SINGLE BURGER RIG — ALWAYS the exact 8 pixel-true hero slices!
+      //    Zero hard switch, zero second burger style, zero crossfade flicker!
+      //    Hidden 3D interior caps smoothly unfold strictly behind each slice only as it separates.
+      const sxScale = drawW / HERO_BASE_WIDTH;
+      const syScale = drawH / HERO_BASE_HEIGHT;
+      const isInteractiveSplit = explodeOverall > 0.25 && plateRise < 0.05;
+
+      let hoveredIdx = -1;
+      if (isInteractiveSplit && ptr.screenX >= 0) {
+        for (let i = 0; i < HERO_SLICES.length; i += 1) {
+          const r = prevLayerRectsRef.current[i];
+          if (
+            ptr.screenX >= r.x - 14 &&
+            ptr.screenX <= r.x + r.w + 14 &&
+            ptr.screenY >= r.y - 6 &&
+            ptr.screenY <= r.y + r.h + 6
+          ) {
+            hoveredIdx = i;
+            break;
+          }
+        }
+      }
+
+      const globalTiltFlatten = 1 - Math.max(dropT, handoffT * 0.5);
+      const globalRot = ptr.x * 0.042 * globalTiltFlatten * (1 - explodeOverall);
+      const landingCushion =
+        p >= 0.91 && p <= 0.96
+          ? Math.sin(clamp01((p - 0.91) / 0.05) * Math.PI) * 0.014
+          : 0;
+      const globalShiftX =
+        ptr.x * lerp(14, 3, Math.max(handoffEased, dropT)) * (1 - explodeOverall);
+      const globalShiftY =
+        ptr.y * lerp(10, 2, Math.max(handoffEased, dropT)) * (1 - explodeOverall);
+
+      // Draw strictly back-to-front (08 bottom bun -> 01 top bun) so overlapping front lips read naturally!
+      for (let idx = HERO_SLICES.length - 1; idx >= 0; idx -= 1) {
+        const spec = HERO_SLICES[idx];
+        const sliceImg = assets.slices[idx];
+        const capImg = assets.caps[idx];
+        if (!sliceImg || !sliceImg.complete || sliceImg.naturalWidth === 0) continue;
+
+        const targetExplode = computeLayerExplodeTarget(p, spec.splitDelay);
+        const state = softLayersRef.current[idx];
+
+        let hoverX = 0;
+        let hoverY = 0;
+        let hoverRot = 0;
+        let hoverSq = 0;
+        if (hoveredIdx === idx) {
+          hoverX = ptr.x * 12;
+          hoverY = ptr.y * 8;
+          hoverRot = ptr.x * 0.032;
+          hoverSq = 0.018;
+        } else if (hoveredIdx >= 0 && Math.abs(hoveredIdx - idx) === 1) {
+          hoverY = (idx < hoveredIdx ? -1 : 1) * 8;
+        }
+
+        const floatY = Math.sin(now * 0.0014 + idx * 0.95) * 2.0 * targetExplode;
+        const targetX =
+          spec.explodedDx * targetExplode * drawW +
+          ptr.x * 15 * spec.depth * targetExplode +
+          hoverX;
+        const targetY =
+          spec.explodedDy * targetExplode * drawH +
+          floatY +
+          ptr.y * 8 * spec.depth * targetExplode +
+          hoverY;
+        const targetRot =
+          spec.explodedTilt * targetExplode +
+          ptr.x * 0.018 * spec.depth * targetExplode +
+          hoverRot;
+        const targetScaleX = 1 + hoverSq * 0.72;
+        const targetScaleY = 1 - hoverSq;
+
+        if (!state.initialized) {
+          state.x = targetX;
+          state.y = targetY;
+          state.rot = targetRot;
+          state.scaleX = targetScaleX;
+          state.scaleY = targetScaleY;
+          state.initialized = true;
+        } else if (targetExplode < 0.001 && explodeOverall < 0.001) {
+          // Lock slices dead-flush together when stacked (= 0px seam against hero-burger.webp!)
+          state.x = 0;
+          state.y = 0;
+          state.rot = 0;
+          state.scaleX = 1;
+          state.scaleY = 1;
+        } else {
+          state.x = damp(state.x, targetX, spec.softRate, dt);
+          state.y = damp(state.y, targetY, spec.softRate, dt);
+          state.rot = damp(state.rot, targetRot, spec.softRate * 0.92, dt);
+          state.scaleX = damp(state.scaleX, targetScaleX, 8.5, dt);
+          state.scaleY = damp(state.scaleY, targetScaleY, 8.5, dt);
+        }
+
+        const lx = centerX + globalShiftX + state.x;
+        const ly = centerY + globalShiftY + state.y;
+
+        // Track rendered slice bbox for mouse hover interaction
+        prevLayerRectsRef.current[idx] = {
+          x: lx - drawW / 2 + spec.x * sxScale,
+          y: ly - drawH / 2 + spec.y * syScale,
+          w: spec.w * sxScale,
+          h: spec.h * syScale,
+        };
+
+        // Subtle shadow cast between floating slices during split
+        if (idx < HERO_SLICES.length - 1 && targetExplode > 0.06) {
+          ctx.save();
+          const shadowAlpha = 0.12 * targetExplode;
+          const rx = spec.w * sxScale * 0.42;
+          const ry = Math.max(5, spec.h * syScale * 0.14);
+          const syShadow = ly - drawH / 2 + (spec.y + spec.h) * syScale + 8 * targetExplode;
+          const ig = ctx.createRadialGradient(lx, syShadow, rx * 0.1, lx, syShadow, rx);
+          ig.addColorStop(0, `rgba(28, 19, 10, ${shadowAlpha.toFixed(3)})`);
+          ig.addColorStop(1, 'rgba(28, 19, 10, 0)');
+          ctx.translate(lx, syShadow);
+          ctx.scale(1, ry / rx);
+          ctx.fillStyle = ig;
+          ctx.beginPath();
+          ctx.arc(0, 0, rx, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
 
         ctx.save();
-        ctx.translate(
-          centerX + ptr.x * lerp(14, 3, Math.max(handoffEased, dropT)),
-          centerY + ptr.y * lerp(10, 2, Math.max(handoffEased, dropT)),
+        ctx.translate(lx, ly);
+        ctx.rotate(globalRot + state.rot);
+        ctx.scale(
+          state.scaleX * (1 + landingCushion * 0.8),
+          state.scaleY * (1 - landingCushion),
         );
-        ctx.rotate(rot);
-        ctx.scale(1 + landingCushion * 0.8, 1 - landingCushion);
 
-        if (handoffT < 0.96) {
-          ctx.shadowColor = `rgba(0, 0, 0, ${(0.5 * (1 - handoffEased * 0.65)).toFixed(3)})`;
-          ctx.shadowBlur = lerp(42, 18, handoffEased);
-          ctx.shadowOffsetY = lerp(24, 10, handoffEased);
-        } else if (plateRise > 0.1 && dropT < 0.95) {
-          ctx.shadowColor = `rgba(0, 0, 0, ${(0.2 * (1 - dropT)).toFixed(3)})`;
-          ctx.shadowBlur = 22 * (1 - dropT);
-          ctx.shadowOffsetY = 14 * (1 - dropT);
+        // Soft ambient hero/floating shadow (strictly on slices when solid on dark hero or mid-air)
+        if (targetExplode > 0.06) {
+          ctx.shadowColor = 'rgba(26, 18, 10, 0.14)';
+          ctx.shadowBlur = 14 * targetExplode;
+          ctx.shadowOffsetY = 7 * targetExplode;
+        } else if (handoffT < 0.96 && idx === HERO_SLICES.length - 1) {
+          ctx.shadowColor = `rgba(0, 0, 0, ${(0.45 * (1 - handoffEased * 0.65)).toFixed(3)})`;
+          ctx.shadowBlur = lerp(38, 16, handoffEased);
+          ctx.shadowOffsetY = lerp(22, 9, handoffEased);
         }
 
-        ctx.drawImage(assets.hero, -heroDrawW / 2, -drawH / 2, heroDrawW, drawH);
+        // Hidden 3D interior cap smoothly unfolds strictly behind its front slice right as the seam opens!
+        const capAlpha = easeOutCubic(clamp01(targetExplode / 0.14));
+        if (capImg && capImg.complete && capImg.naturalWidth > 0 && capAlpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = capAlpha;
+          ctx.drawImage(
+            capImg,
+            -drawW / 2 + spec.capX * sxScale,
+            -drawH / 2 + spec.capY * syScale,
+            spec.capW * sxScale,
+            spec.capH * syScale,
+          );
+          ctx.restore();
+        }
+
+        // Exact pixel-true slice directly from hero-burger.webp!
+        ctx.drawImage(
+          sliceImg,
+          -drawW / 2 + spec.x * sxScale,
+          -drawH / 2 + spec.y * syScale,
+          spec.w * sxScale,
+          spec.h * syScale,
+        );
         ctx.restore();
 
-        labelRefs.current.forEach((el) => {
-          if (el) el.style.opacity = '0';
-        });
-      } else {
-        // 6. ACT 2: Crisp 8 color-matched studio layers (3D toasted top bun, zero overlap, zero bounce!)
-        let hoveredIdx = -1;
-        if (explodeOverall > 0.3 && ptr.screenX >= 0) {
-          for (let i = 0; i < BURGER_LAYERS.length; i += 1) {
-            const r = prevLayerRectsRef.current[i];
-            if (
-              ptr.screenX >= r.x - 14 &&
-              ptr.screenX <= r.x + r.w + 14 &&
-              ptr.screenY >= r.y - 6 &&
-              ptr.screenY <= r.y + r.h + 6
-            ) {
-              hoveredIdx = i;
-              break;
-            }
-          }
-        }
-
-        const drawOrder = BURGER_LAYERS.map((spec, idx) => ({ spec, idx })).sort(
-          (a, b) => a.spec.zIndex - b.spec.zIndex,
-        );
-
-        for (const { spec, idx } of drawOrder) {
-          const img = assets.layers[idx];
-          if (!img || !img.complete || img.naturalWidth === 0) continue;
-
-          const targetExplode = computeLayerExplodeTarget(p, spec.splitDelay);
-          const state = softLayersRef.current[idx];
-
-          let hoverX = 0;
-          let hoverY = 0;
-          let hoverRot = 0;
-          let hoverSq = 0;
-          if (hoveredIdx === idx) {
-            hoverX = ptr.x * 12;
-            hoverY = ptr.y * 8;
-            hoverRot = ptr.x * 0.036;
-            hoverSq = 0.02;
-          } else if (hoveredIdx >= 0 && Math.abs(hoveredIdx - idx) === 1) {
-            hoverY = (idx < hoveredIdx ? -1 : 1) * 9;
-          }
-
-          const floatY = Math.sin(now * 0.0014 + idx * 0.95) * 2.2 * targetExplode;
-          const targetX =
-            spec.explodedOffsetX * targetExplode * activeUnit +
-            ptr.x * 16 * spec.depth * (0.25 + targetExplode * 0.75) +
-            hoverX;
-          const targetY =
-            lerp(spec.stackedOffsetY, spec.explodedOffsetY, targetExplode) * activeUnit +
-            floatY +
-            ptr.y * 9 * spec.depth * (0.25 + targetExplode * 0.75) +
-            hoverY;
-          const targetRot =
-            spec.explodedTilt * targetExplode +
-            ptr.x * 0.022 * spec.depth * (0.25 + targetExplode * 0.75) +
-            hoverRot;
-          const targetScaleX = 1 + hoverSq * 0.78;
-          const targetScaleY = 1 - hoverSq;
-
-          if (!state.initialized) {
-            state.x = targetX;
-            state.y = targetY;
-            state.rot = targetRot;
-            state.scaleX = targetScaleX;
-            state.scaleY = targetScaleY;
-            state.initialized = true;
+        // Alternating editorial label + hairline leader aligned right to the slice center
+        const labelEl = labelRefs.current[idx];
+        if (labelEl) {
+          const labelAlpha = computeLayerLabelAlpha(p, spec.splitDelay);
+          if (isDesktop && labelAlpha > 0.01 && handoffT > 0.92) {
+            const localX = lx - g.buildAreaLeft;
+            const localY = ly - g.buildAreaTop + spec.anchorNormY * drawH;
+            const anchorX = localX + spec.anchorNormX * drawW;
+            const gap = 30;
+            const finalX =
+              spec.labelSide === 'right'
+                ? Math.min(g.buildAreaW - 8, anchorX + gap)
+                : Math.max(8, anchorX - gap);
+            const slide = (1 - labelAlpha) * (spec.labelSide === 'right' ? 12 : -12);
+            labelEl.style.opacity = labelAlpha.toFixed(3);
+            labelEl.style.transform = `translate3d(${(finalX + slide).toFixed(1)}px, ${localY.toFixed(1)}px, 0) translate(${spec.labelSide === 'right' ? '0%' : '-100%'}, -50%)`;
           } else {
-            state.x = damp(state.x, targetX, spec.softRate, dt);
-            state.y = damp(state.y, targetY, spec.softRate, dt);
-            state.rot = damp(state.rot, targetRot, spec.softRate * 0.92, dt);
-            state.scaleX = damp(state.scaleX, targetScaleX, 8.5, dt);
-            state.scaleY = damp(state.scaleY, targetScaleY, 8.5, dt);
-          }
-
-          const targetW = activeUnit * spec.widthRatio;
-          const targetH = targetW * (img.naturalHeight / img.naturalWidth);
-          const lx = travelX + state.x;
-          const ly = travelY + state.y;
-
-          prevLayerRectsRef.current[idx] = {
-            x: lx - targetW / 2,
-            y: ly - targetH / 2,
-            w: targetW,
-            h: targetH,
-          };
-
-          if (spec.zIndex > 1 && targetExplode > 0.04) {
-            ctx.save();
-            const shadowAlpha = 0.14 * targetExplode;
-            const rx = targetW * 0.43;
-            const ry = Math.max(5, targetH * 0.15);
-            const syShadow = ly + targetH * 0.34 + 9 * targetExplode;
-            const ig = ctx.createRadialGradient(lx, syShadow, rx * 0.1, lx, syShadow, rx);
-            ig.addColorStop(0, `rgba(28, 19, 10, ${shadowAlpha.toFixed(3)})`);
-            ig.addColorStop(1, 'rgba(28, 19, 10, 0)');
-            ctx.translate(lx, syShadow);
-            ctx.scale(1, ry / rx);
-            ctx.fillStyle = ig;
-            ctx.beginPath();
-            ctx.arc(0, 0, rx, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-          }
-
-          ctx.save();
-          ctx.translate(lx, ly);
-          ctx.rotate(state.rot);
-          ctx.scale(state.scaleX, state.scaleY);
-          if (targetExplode > 0.05) {
-            ctx.shadowColor = 'rgba(26, 18, 10, 0.17)';
-            ctx.shadowBlur = 16 * targetExplode;
-            ctx.shadowOffsetY = 8 * targetExplode;
-          }
-          ctx.drawImage(img, -targetW / 2, -targetH / 2, targetW, targetH);
-          ctx.restore();
-
-          const labelEl = labelRefs.current[idx];
-          if (labelEl) {
-            const labelAlpha = computeLayerLabelAlpha(p, spec.splitDelay);
-            if (isDesktop && labelAlpha > 0.01 && handoffT > 0.92) {
-              const localX = lx - g.buildAreaLeft;
-              const localY = ly - g.buildAreaTop + targetH * spec.anchorY;
-              const anchorX = localX + targetW * spec.anchorX;
-              const gap = 30;
-              const finalX =
-                spec.labelSide === 'right'
-                  ? Math.min(g.buildAreaW - 8, anchorX + gap)
-                  : Math.max(8, anchorX - gap);
-              const slide = (1 - labelAlpha) * (spec.labelSide === 'right' ? 12 : -12);
-              labelEl.style.opacity = labelAlpha.toFixed(3);
-              labelEl.style.transform = `translate3d(${(finalX + slide).toFixed(1)}px, ${localY.toFixed(1)}px, 0) translate(${spec.labelSide === 'right' ? '0%' : '-100%'}, -50%)`;
-            } else {
-              labelEl.style.opacity = '0';
-            }
+            labelEl.style.opacity = '0';
           }
         }
       }
@@ -1021,7 +1037,7 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
 
             <div className="mt-12 grid items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {BURGER_LAYERS.map((layer) => (
+                {HERO_SLICES.map((layer) => (
                   <button
                     key={layer.id}
                     type="button"
@@ -1067,7 +1083,7 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
                 )}
                 {reducedView === 'exploded' && (
                   <div className="flex w-full max-w-[360px] flex-col items-center gap-2.5">
-                    {BURGER_LAYERS.map((layer) => (
+                    {HERO_SLICES.map((layer) => (
                       <img
                         key={layer.id}
                         src={layer.src}
@@ -1077,7 +1093,7 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
                             ? 'opacity-30'
                             : 'opacity-100'
                         }`}
-                        style={{ width: `${Math.round(layer.widthRatio * 74)}%` }}
+                        style={{ width: `${Math.round((layer.w / HERO_BASE_WIDTH) * 78)}%` }}
                       />
                     ))}
                   </div>
@@ -1283,7 +1299,7 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
           aria-label="Interactive eight-layer burger breakdown"
           className="relative flex min-h-[100svh] w-full flex-col justify-between overflow-hidden bg-[#FBF7EE] text-[#171612]"
         >
-          <div className="mx-auto grid w-full max-w-[1380px] flex-1 grid-cols-1 items-center gap-4 px-5 pb-14 pt-20 sm:px-8 lg:grid-cols-[0.76fr_1.54fr] lg:gap-4 lg:pb-16 lg:pt-24">
+          <div className="mx-auto grid w-full max-w-[1380px] flex-1 grid-cols-1 items-center gap-2 px-5 pb-4 pt-[72px] sm:px-8 lg:grid-cols-[0.76fr_1.54fr] lg:gap-4 lg:pb-16 lg:pt-24">
             <div ref={buildCopyRef} className="relative z-30 flex flex-col items-start will-change-transform">
               <p className="font-mono-label text-[11px] font-semibold text-[#D1382B]">
                 {phase === 'build'
@@ -1371,7 +1387,7 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
               <div
                 ref={buildAnchorRef}
                 data-cursor="active"
-                className="relative h-[47svh] min-h-[345px] w-full max-w-[880px] sm:h-[58svh] lg:h-[80svh] lg:min-h-[560px]"
+                className="relative h-[44svh] min-h-[325px] w-full max-w-[880px] sm:h-[58svh] lg:h-[80svh] lg:min-h-[560px]"
               >
                 {!assetsReady && (
                   <div
@@ -1388,7 +1404,7 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
                   className="pointer-events-none absolute inset-0 z-30 hidden lg:block"
                   aria-hidden="true"
                 >
-                  {BURGER_LAYERS.map((layer, idx) => {
+                  {HERO_SLICES.map((layer, idx) => {
                     const isRight = layer.labelSide === 'right';
                     return (
                       <div
@@ -1430,8 +1446,8 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
               </div>
 
               {layerCount >= 4 && phase === 'build' && (
-                <div className="relative z-30 mt-1 grid w-full max-w-[520px] grid-cols-2 gap-x-4 gap-y-1.5 border-t border-[#E4DAC5] pt-3 lg:hidden">
-                  {BURGER_LAYERS.map((layer) => (
+                <div className="relative z-30 mt-3 grid w-full max-w-[520px] grid-cols-2 gap-x-4 gap-y-1.5 border-t border-[#E4DAC5] pt-3 lg:hidden">
+                  {HERO_SLICES.map((layer) => (
                     <div key={layer.id} className="flex items-center gap-2 text-xs">
                       <span
                         className="h-1.5 w-1.5 shrink-0 rounded-full"
