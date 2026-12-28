@@ -9,9 +9,9 @@ Two independent Vercel-ready applications living in one repository:
 
 ```text
 /frontend
-  public/images/          # Official UPCHUCK mascot logo, burger cutouts, food photography (WebP)
-  src/components/         # Navbar, Hero, Scroll-Driven Burger Stage, Menu, Story, Showcase, Drawer, Footer
-  src/data/               # Burger 8-layer anatomy & configurable brand copy/placeholders
+  public/images/          # Official UPCHUCK mascot logo, hero slices & caps, walnut board, food photography (WebP)
+  src/components/         # Navbar, BurgerJourney (Hero + scroll-driven 8-layer split & plating), Menu, Story, Showcase, Drawer, Footer
+  src/data/               # Pixel-exact hero 8-slice rig (heroSlices.ts) & configurable brand copy/placeholders (siteConfig.ts)
   src/services/menuApi.ts # Dedicated API client configured via VITE_API_BASE_URL
   src/hooks/              # Magnetic micro-interaction & prefers-reduced-motion hooks
   vercel.json             # Independent Vite Vercel deployment config
