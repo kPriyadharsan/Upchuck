@@ -66,11 +66,12 @@ const FLOATING_SEEDS = [
   { bottom: '14%', left: '24%', rotate: '-60deg', scale: 0.78 },
 ] as const;
 
-// Exact heroic seat measured directly on real low-angle board-empty-perfect.webp (1074 x 375)
-// Ramekin right rim: 0.255 | Fries leftmost tip: 0.633 | Matches user reference composition!
-const BOARD_BURGER_CX = 0.45;
-const BOARD_BURGER_BOTTOM_Y = 0.8;
-const BOARD_BURGER_WIDTH_RATIO = 0.435;
+// Exact heroic seat measured directly against user reference (media_1798443676038_25e393f4.jpg)
+// on low-angle board-empty-perfect.webp (1074 x 375): burger tucks right between ramekin & fries
+// flush on the flat walnut deck just behind the chamfered front bevel!
+const BOARD_BURGER_CX = 0.448;
+const BOARD_BURGER_BOTTOM_Y = 0.745;
+const BOARD_BURGER_WIDTH_RATIO = 0.515;
 
 function clamp01(value: number): number {
   return Math.max(0, Math.min(1, value));
@@ -401,14 +402,20 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
       const travelY = lerp(g.heroCenterY, g.pinnedBuildCenterY, handoffEased) + arcLift;
 
       // SINGLE real low-angle walnut serving board (board-empty-perfect.webp, 1074 x 375)
+      // Anchored low & wide near the bottom progress hairline just like the reference frame!
       const assets = assetsRef.current;
-      const boardW = Math.min(g.buildAreaW * 1.04, isDesktop ? 890 : 410);
+      const boardW = isDesktop
+        ? Math.min(vw * 0.67, 975)
+        : Math.min(vw - 18, 392);
       const boardAspect = assets.boardEmpty
         ? assets.boardEmpty.naturalHeight / assets.boardEmpty.naturalWidth
         : 375 / 1074;
       const boardH = boardW * boardAspect;
-      const boardFinalCX = g.pinnedBuildCenterX;
-      const boardFinalCY = g.pinnedBuildCenterY + boardH * (isDesktop ? 0.34 : 0.44);
+      const boardFinalCX = isDesktop
+        ? Math.min(vw - boardW / 2 - 42, Math.max(g.pinnedBuildCenterX + 18, boardW / 2 + 430))
+        : vw / 2;
+      const boardFinalBottom = isDesktop ? vh - 68 : vh - 96;
+      const boardFinalCY = boardFinalBottom - boardH / 2;
       const boardRiseOffsetY = (1 - plateRise) * (isDesktop ? 320 : 240);
       const boardCY = boardFinalCY + boardRiseOffsetY;
 
@@ -421,7 +428,7 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
       const boardSeatCY = boardSeatBottomY - boardBurgerH / 2;
 
       // Clear vertical hover gap above bare walnut wood while empty board arrives
-      const highHoverCY = boardSeatCY - (isDesktop ? 168 : 108);
+      const highHoverCY = boardSeatCY - (isDesktop ? 142 : 108);
 
       const hoverBlend = easeInOutSine(clamp01((p - 0.7) / 0.1));
       const preDropX = lerp(travelX, boardSeatX, hoverBlend);
