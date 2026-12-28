@@ -66,10 +66,10 @@ const FLOATING_SEEDS = [
   { bottom: '14%', left: '24%', rotate: '-60deg', scale: 0.78 },
 ] as const;
 
-// Exact heroic seat measured directly on low-angle board-empty-perfect.webp (1040 x 384)
-// Matches the user's reference silhouette: big commanding burger centered right behind the front bevel!
-const BOARD_BURGER_CX = 0.483;
-const BOARD_BURGER_BOTTOM_Y = 0.771;
+// Exact heroic seat measured directly on real low-angle board-empty-perfect.webp (1074 x 375)
+// Ramekin right rim: 0.255 | Fries leftmost tip: 0.633 | Matches user reference composition!
+const BOARD_BURGER_CX = 0.45;
+const BOARD_BURGER_BOTTOM_Y = 0.8;
 const BOARD_BURGER_WIDTH_RATIO = 0.435;
 
 function clamp01(value: number): number {
@@ -400,15 +400,15 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
       const travelX = lerp(g.heroCenterX, g.pinnedBuildCenterX, handoffEased);
       const travelY = lerp(g.heroCenterY, g.pinnedBuildCenterY, handoffEased) + arcLift;
 
-      // SINGLE real low-angle walnut serving board (board-empty-perfect.webp, 1040 x 384)
+      // SINGLE real low-angle walnut serving board (board-empty-perfect.webp, 1074 x 375)
       const assets = assetsRef.current;
-      const boardW = Math.min(g.buildAreaW * 1.04, isDesktop ? 880 : 420);
+      const boardW = Math.min(g.buildAreaW * 1.04, isDesktop ? 890 : 410);
       const boardAspect = assets.boardEmpty
         ? assets.boardEmpty.naturalHeight / assets.boardEmpty.naturalWidth
-        : 384 / 1040;
+        : 375 / 1074;
       const boardH = boardW * boardAspect;
       const boardFinalCX = g.pinnedBuildCenterX;
-      const boardFinalCY = g.pinnedBuildCenterY + boardH * (isDesktop ? 0.36 : 0.42);
+      const boardFinalCY = g.pinnedBuildCenterY + boardH * (isDesktop ? 0.34 : 0.44);
       const boardRiseOffsetY = (1 - plateRise) * (isDesktop ? 320 : 240);
       const boardCY = boardFinalCY + boardRiseOffsetY;
 
@@ -550,10 +550,10 @@ export function BurgerJourney({ onOpenOrder }: BurgerJourneyProps) {
       // 4. SINGLE REAL WALNUT BOARD (board-empty-perfect.webp) — NEVER swaps to another plate!
       if (assets.boardEmpty && plateRise > 0.01) {
         // Soft natural table shadow beneath the low-angle walnut board on #FBF7EE cream
-        const tableShadowX = boardFinalCX + ptr.x * 3 + boardW * 0.015;
-        const tableShadowY = boardCY + ptr.y * 2 + boardH * 0.44;
-        const tableRx = boardW * 0.51;
-        const tableRy = boardH * 0.14;
+        const tableShadowX = boardFinalCX + ptr.x * 3 + boardW * 0.012;
+        const tableShadowY = boardCY + ptr.y * 2 + boardH * 0.46;
+        const tableRx = boardW * 0.5;
+        const tableRy = boardH * 0.12;
         const tsGrad = ctx.createRadialGradient(
           tableShadowX,
           tableShadowY,
